@@ -3,13 +3,14 @@ import type { Meta, TeamData } from '../lib/types';
 
 interface Props {
   meta: Meta;
-  us: TeamData | null;
+  ours: TeamData[];
   current: string;
   onPick: (id: string) => void;
   onClose: () => void;
 }
 
-export function TeamPicker({ meta, us, current, onPick, onClose }: Props) {
+export function TeamPicker({ meta, ours, current, onPick, onClose }: Props) {
+  const us = ours[0] ?? null;
   const [q, setQ] = useState('');
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -59,11 +60,13 @@ export function TeamPicker({ meta, us, current, onPick, onClose }: Props) {
         <div className="rows">
           {!q && us && (
             <>
-              <p className="sheet-label">Your team</p>
-              <button className={current === us.id ? 'row on' : 'row'} onClick={() => onPick(us.id)}>
-                <b>{us.name}</b>
-                <span>Self-scout: what opponents can read about you</span>
-              </button>
+              <p className="sheet-label">Your teams</p>
+              {ours.map((t) => (
+                <button key={t.id} className={current === t.id ? 'row on' : 'row'} onClick={() => onPick(t.id)}>
+                  <b>{t.name}</b>
+                  <span>Self-scout: what opponents can read about you · data to {t.lastDate}</span>
+                </button>
+              ))}
               <p className="sheet-label">Recent opponents</p>
               {recent.map((t) => (
                 <button key={t.id} className={current === t.id ? 'row on' : 'row'} onClick={() => onPick(t.id)}>

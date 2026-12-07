@@ -72,10 +72,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .map figcaption { position: absolute; left: 16px; bottom: 14px; right: 16px; font-size: 14px; color: var(--text-2); background: rgba(255, 255, 255, 0.86); padding: 8px 12px; border-radius: 10px; width: fit-content; }
 
 /* clock */
-.clock { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.clock { min-width: 0; display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 .play { flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; }
 .play.on { background: var(--text); }
-.clock-track { display: flex; flex: 1; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
+.clock-track { display: flex; flex: 1; min-width: 0; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
 .tick { flex: 1; padding: 10px 8px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .tick.all { flex: 1.4; }
 .tick.on { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
@@ -154,8 +154,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .top { height: auto; flex-wrap: wrap; gap: 10px; padding: 14px 0 6px; }
   .brand span { display: none; }
   .team-btn { order: 3; width: 100%; }
-  .body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .left, .right { min-width: 0; }
+  .body { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  /* phone: filters and the headline first, then the map, then the evidence */
+  .right { display: contents; }
+  .left { order: 1; margin: 14px 0 4px; min-width: 0; }
+  .findings, .counter, .kvbox, .evidence, .link, .timing { order: 2; }
   .tick { flex: none; }
   .left { position: static; }
   .headline h1 { font-size: 26px; }

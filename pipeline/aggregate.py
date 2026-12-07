@@ -34,7 +34,9 @@ TB_EDGES = [0, 10, 20, 30, 40, 60]           # bucket 0 = buy phase (t < 0), the
 TB_LABELS = ["Buy phase", "0-10s", "10-20s", "20-30s", "30-40s", "40-60s", "60s+"]
 MIN_TEAM_GAMES = 3
 AGGRESSIVE_SHARE = 0.35                     # a defender cell is "forward" when attackers fill >= 35% of early samples there
-FORWARD_MIN_SAMPLES = 50                   # ... over at least this many early position samples (all teams)
+FORWARD_MIN_SAMPLES = 50
+FORWARD_MIN_SECONDS = 2                    # forward in a phase needs >= 2 position samples in forward cells (samples arrive about every 3 s), so one teleport or pass-through is not enough
+BIG_GUNS = ("operator", "odin", "outlaw", "marshal")                   # ... over at least this many early position samples (all teams)
 
 
 def tb(t: float) -> int:
@@ -180,7 +182,7 @@ def main() -> None:
         "cast": Counter(), "castRounds": Counter(), "aim": defaultdict(lambda: [0.0, 0.0, 0]),
         "pres": Counter(), "presRounds": Counter(),
         "op": Counter(), "opPres": Counter(), "opPresRounds": Counter(), "castAny": Counter(), "castRegion": Counter(), "abilityRounds": Counter(), "opPhase": Counter(), "opPhaseAny": Counter(),
-        "opPhaseAgg": Counter(), "opFwd": Counter(), "opKills": Counter(), "opOpen": Counter(),
+        "opPhaseAgg": Counter(), "opFwd": Counter(), "gun": Counter(), "opSeq": Counter(), "opSwitch": Counter(), "opKills": Counter(), "opOpen": Counter(),
         "opHolder": Counter(), "firstDeath": Counter(), "firstKill": Counter(), "plant": Counter(),
         "matches": [], "name": None, "events": Counter(), "lastDate": "",
     })
@@ -201,7 +203,8 @@ def main() -> None:
             for pid in mine:
                 p = g["players"][pid]
                 D["players"].setdefault(pid, {"name": (p.get("name") or "?").strip(), "agents": Counter()})
-            for r in g["rounds"]:
+            prev_holders = {}
+            for r in sorted(g["rounds"], key=lambda r: r["n"]):
                 side = r["sides"].get(team_id)
                 if side not in ("attacker", "defender"):
                     continue
@@ -219,6 +222,18 @@ def main() -> None:
                     if pid in holders:
                         D["op"][(ev, g["map"], side, pid)] += 1
                 D["opHolder"][(ev, g["map"], side, len(holders))] += 1
+                for pid in mine:
+                    w = (r["loadout"].get(pid) or [None])[0]
+                    if w in BIG_GUNS:
+                        D["gun"][(ev, g["map"], side, pid, w)] += 1
+                # Operator hand-offs: consecutive Operator rounds of this team on this side, and how often the holder changed
+                if holders:
+                    ph_ = prev_holders.get(side)
+                    if ph_:
+                        D["opSeq"][(ev, g["map"], side)] += 1
+                        if set(ph_) != set(holders):
+                            D["opSwitch"][(ev, g["map"], side)] += 1
+                    prev_holders[side] = holders
                 # casts
                 seen_cast_rounds = set()
                 seen_cast_any = set()
@@ -254,8 +269,7 @@ def main() -> None:
                 seen_op = set()
                 seen_phase = set()
                 seen_phase_any = set()
-                seen_phase_agg = set()
-                seen_fwd = set()
+                fwd_n = defaultdict(Counter)
                 fwd_cells = forward[g["map"]]
                 for pid, samples in r["pos"].items():
                     if pid not in mine:
@@ -279,8 +293,7 @@ def main() -> None:
                                 seen_phase.add((ev, g["map"], side, pid, ph, co))
                                 seen_phase_any.add((ev, g["map"], side, pid, ph))
                                 if side == "defender" and cell in fwd_cells:
-                                    seen_phase_agg.add((ev, g["map"], side, pid, ph))
-                                    seen_fwd.add((ev, g["map"], side, pid, ph, co))
+                                    fwd_n[(ev, g["map"], side, pid, ph)][co] += 1
                 for k in seen_pres:
                     D["presRounds"][k] += 1
                 for k in seen_op:
@@ -289,10 +302,10 @@ def main() -> None:
                     D["opPhase"][k] += 1
                 for k in seen_phase_any:
                     D["opPhaseAny"][k] += 1
-                for k in seen_phase_agg:
-                    D["opPhaseAgg"][k] += 1
-                for k in seen_fwd:
-                    D["opFwd"][k] += 1
+                for k, per in fwd_n.items():
+                    if sum(per.values()) >= FORWARD_MIN_SECONDS:
+                        D["opPhaseAgg"][k] += 1
+                        D["opFwd"][k + (per.most_common(1)[0][0],)] += 1
                 # kills
                 first = True
                 for k in sorted(r["kills"], key=lambda k: k[0]):
@@ -374,6 +387,9 @@ def main() -> None:
                 "opPhaseAny": ["event", "map", "side", "player", "phase", "rounds"],
                 "opPhaseAgg": ["event", "map", "side", "player", "phase", "rounds"],
                 "opFwd": ["event", "map", "side", "player", "phase", "callout", "rounds"],
+                "gun": ["event", "map", "side", "player", "weapon", "rounds"],
+                "opSeq": ["event", "map", "side", "rounds"],
+                "opSwitch": ["event", "map", "side", "rounds"],
                 "opKills": ["event", "map", "side", "player", "bucket", "callout", "kills"],
                 "opOpen": ["event", "map", "side", "player", "openingKills"],
                 "firstKill": ["event", "map", "side", "player", "callout", "n"],
@@ -403,6 +419,9 @@ def main() -> None:
             "opPhaseAny": [K(e, m, s) + [pidx[p], ph, n] for (e, m, s, p, ph), n in D["opPhaseAny"].items()],
             "opPhaseAgg": [K(e, m, s) + [pidx[p], ph, n] for (e, m, s, p, ph), n in D["opPhaseAgg"].items()],
             "opFwd": [K(e, m, s) + [pidx[p], ph, co, n] for (e, m, s, p, ph, co), n in D["opFwd"].items()],
+            "gun": [K(e, m, s) + [pidx[p], w, n] for (e, m, s, p, w), n in D["gun"].items()],
+            "opSeq": [K(e, m, s) + [n] for (e, m, s), n in D["opSeq"].items()],
+            "opSwitch": [K(e, m, s) + [n] for (e, m, s), n in D["opSwitch"].items()],
             "opKills": [K(e, m, s) + [pidx[p], b, co, n] for (e, m, s, p, b, co), n in D["opKills"].items()],
             "opOpen": [K(e, m, s) + [pidx[p], n] for (e, m, s, p), n in D["opOpen"].items()],
             "firstKill": [K(e, m, s) + [pidx[p], co, n] for (e, m, s, p, co), n in D["firstKill"].items()],
@@ -427,7 +446,7 @@ def main() -> None:
         "games": summary["games"],
         "rounds": summary["rounds"],
         "dateRange": [min(summary["dates"]), max(summary["dates"])],
-        "grid": GRID, "presenceGrid": PGRID, "aggressiveShare": AGGRESSIVE_SHARE, "forwardMinSamples": FORWARD_MIN_SAMPLES, "opPhases": ["0-20s", "20-40s", "40s+"], "buckets": TB_LABELS,
+        "grid": GRID, "presenceGrid": PGRID, "aggressiveShare": AGGRESSIVE_SHARE, "forwardMinSamples": FORWARD_MIN_SAMPLES, "forwardMinSeconds": FORWARD_MIN_SECONDS, "opPhases": ["0-20s", "20-40s", "40s+"], "buckets": TB_LABELS,
         "teams": sorted(teams_meta, key=lambda t: (t["circuits"][0], t["name"])),
         "maps": maps_meta,
         "abilities": {a: {**ability_names.get(a, {"name": a.replace("-", " ").title(), "agent": None, "slot": None}),

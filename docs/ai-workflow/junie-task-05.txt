@@ -1,0 +1,100 @@
+Junie 26.11.4 (4231.3) (pid=544949): log file: ~/.junie/logs/log-2026-12-07_094506-pid-544949.log
+Authenticated successfully
+● Opened file
+docs/DATA.md
+The data documentation file was opened; no changes were made.
+● Opened file
+AGENTS.md
+The project guidelines were opened as part of preparing to follow the task instructions.
+● Opened file
+docs/tasks/05-region-share.md
+The region-level share task requirements were opened for review; no implementation or test results were reported.
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened for review, following the task instructions.
+! Running: git status --short
+● Found "**/*" in web/src/lib
+web/src/lib/counter.test.ts
+web/src/lib/counter.ts
+web/src/lib/evidence.test.ts
+web/src/lib/evidence.ts
+web/src/lib/load.ts
+...
+9 files more
+● git status --short
+| ?? docs/tasks/05-region-share.md
+Git status shows one untracked documentation file.
+● Opened file
+web/package.json
+The package configuration file was opened.
+● Opened file
+web/src/lib/counter.ts
+The counter utility file was opened for inspection.
+● Opened file
+web/src/lib/query.ts [1 - 111]
+The query module was opened.
+● Opened file
+web/src/lib/types.ts
+The types definition file was opened.
+● Opened file
+web/src/lib/setup.ts
+The setup utility file was opened.
+● Opened file
+web/src/lib/setup.test.ts
+The setup test file was opened, showing tests for spot setup and limiting results after sorting.
+● Edited files
+Created web/src/lib/region.test.ts
+Added tests for region share calculations, including filtering, round caps, missing data, and invalid inputs. The test file was created successfully.
+! Running: cd web && npm test -- src/lib/region.test.ts
+● cd web && npm test -- src/lib/region.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:46:08
+| Duration  126ms (worker 97%, environment 3%)
+● Edited files
+Created web/src/lib/region.ts
+A new region-share module was created to calculate a player’s region rounds, total rounds, and top callouts within the selected scope.
+● Edited files
+Deleted web/src/lib/region.ts
+The edit was undone, removing the added region file.
+● Edited files
+Created src/lib/region.ts
+Added a function that calculates a player’s ability usage by region and returns up to four associated callouts.
+! Running: npm test
+! Running: npx tsc -p tsconfig.app.json --noEmit
+! Running: rmdir web/src/lib web/src web
+● rmdir web/src/lib web/src web
+The specified web directories were removed successfully.
+● npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:46:42
+| Duration  162ms (transform 51%, import 26%, tests 16%, worker 8%)
+All 46 tests across 7 test files passed.
+● npx tsc -p tsconfig.app.json --noEmit
+The TypeScript check completed successfully with no errors.
+! Running: git status --short
+● git status --short
+| M ../pipeline/aggregate.py
+| ...
+| ?? src/lib/region.test.ts
+| ?? src/lib/region.ts
+The region-share implementation and tests are complete, with all 46 tests and the TypeScript check passing. Git status shows modified and untracked changes.
+! Running: git diff --stat -- ../pipeline/aggregate.py
+● git diff --stat -- ../pipeline/aggregate.py
+| pipeline/aggregate.py | 43 +++++++++++++++++++++++++++++++------------
+| 1 file changed, 31 insertions(+), 12 deletions(-)
+The aggregation script has 31 insertions and 12 deletions across its changes.
+● TASK RESULT
+Implemented region-level utility shares.
+### Changes
+- Added filtered region counts, agent-round denominators, and ranked callouts.
+- Added synthetic tests for filtering and edge cases.
+### Verification
+- `npm test`: 46 passed.
+- `npx tsc -p tsconfig.app.json --noEmit`: passed.
+### Notes
+- Did not build into `dist/`, as requested. An unrelated change to `pipeline/aggregate.py` was left untouched.
+# FILES
+Created web/src/lib/region.test.ts
+Created src/lib/region.ts

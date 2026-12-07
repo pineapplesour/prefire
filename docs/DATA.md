@@ -48,6 +48,9 @@ Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
 | `opPhaseAny` | event, map, side, player, phase, rounds | Operator rounds with any position sample of the player in that phase (the denominator for `opPhase`) |
 | `opPhaseAgg` | event, map, side, player, phase, rounds | Defense Operator rounds where the player was seen in a forward cell during that phase |
 | `opFwd` | event, map, side, player, phase, callout, rounds | Defense Operator rounds where the player was seen in a forward cell of that callout during that phase |
+| `gun` | event, map, side, player, weapon, rounds | rounds the player held a big gun (operator, odin, outlaw, marshal) when barriers dropped |
+| `opSeq` | event, map, side, rounds | Operator rounds of the team that directly follow another Operator round on the same side of the same map |
+| `opSwitch` | event, map, side, rounds | of those, rounds where the holder(s) differ from the previous Operator round |
 | `opKills` | event, map, side, player, bucket, callout, kills | Operator kills by the killer's callout |
 | `opOpen` | event, map, side, player, openingKills | first kills of the round made with the Operator |
 | `firstKill` / `firstDeath` | event, map, side, player, callout, n | first kill / first death of the round by callout |
@@ -64,3 +67,7 @@ A cell of the 48 grid is **forward** for a defender when, across every team in t
 samples (`forwardMinSamples`). Cells whose nearest callout is on the defender side (for example Defender Spawn) or is a bomb
 site (`A Site`, `B Site`, ...) never count as forward: standing on site is not an aggressive angle. The list is in
 `meta.maps[map].forward`.
+
+An Operator player counts as forward in a phase (`opPhaseAgg`, `opFwd`) only when at least `forwardMinSeconds` = 2 of their
+position samples in that phase fall in forward cells. Position samples arrive about every 3 s (median 7 per player in the first
+20 s), so one teleport or a quick pass-through is not enough. `opFwd` stores the forward callout with the most samples.

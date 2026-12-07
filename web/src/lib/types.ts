@@ -115,6 +115,11 @@ export interface TeamData {
   opPhaseAgg: OpPhaseAnyRow[];
   /** Defense Operator rounds where the player was seen in a forward cell of that callout during that phase. */
   opFwd?: OpPhaseRow[];
+  /** rounds the player held a big gun (operator, odin, outlaw, marshal) when barriers dropped */
+  gun?: [event: number, map: number, side: Side, player: number, weapon: string, rounds: number][];
+  /** consecutive Operator rounds of the team, and how many of them had a different holder than the previous one */
+  opSeq?: [event: number, map: number, side: Side, rounds: number][];
+  opSwitch?: [event: number, map: number, side: Side, rounds: number][];
   opKills: OpKillsRow[];
   opOpen: OpOpenRow[];
   firstKill: FirstRow[];

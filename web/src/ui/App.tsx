@@ -15,6 +15,7 @@ import { clearOptions } from '../lib/counter';
 import { setupSpots } from '../lib/setup';
 import { forwardSpots, type ForwardSpot } from '../lib/operator';
 import { interval, isLowSample } from '../lib/evidence';
+import { regionShare } from '../lib/region';
 import { latestYear, latestYearEvents } from '../lib/period';
 import type { Category, Filters, Meta, Side, TeamData } from '../lib/types';
 import { MapView, type Arrow, type Pin } from './MapView';
@@ -24,6 +25,9 @@ import { plural, pct, sideWord } from './format';
 
 type Lens = 'utility' | 'operator' | 'setup';
 const US_DEFAULT = '79'; // Cloud9 (VCT Americas)
+const US_GC = '3429'; // Cloud9 GC (Game Changers NA)
+// Placed utility that damage can destroy (from ability descriptions). Anything else gets spot/suppress answers only.
+const DESTROYABLE = new Set(['trapwire', 'spycam', 'alarmbot', 'turret', 'nanoswarm', 'arc-rose', 'trademark', 'sonic-sensor', 'barrier-mesh', 'barrier-orb']);
 const CATS: { id: Category | 'all'; label: string }[] = [
   { id: 'all', label: 'All utility' },
   { id: 'placeable', label: 'Placeable' },
@@ -60,6 +64,7 @@ export function App() {
   const [teamId, setTeamId] = useState<string | null>(initial.team ?? null);
   const [team, setTeam] = useState<TeamData | null>(null);
   const [us, setUs] = useState<TeamData | null>(null);
+  const [usGc, setUsGc] = useState<TeamData | null>(null);
   const [mapName, setMapName] = useState<string | null>(initial.map ?? null);
   const [side, setSide] = useState<Side>(initial.side ?? 1);
   const [lens, setLens] = useState<Lens>(initial.lens ?? 'utility');
@@ -74,6 +79,7 @@ export function App() {
   useEffect(() => {
     loadMeta().then(setMeta, (e: Error) => setError(e.message));
     loadTeam(US_DEFAULT).then(setUs, () => setUs(null));
+    loadTeam(US_GC).then(setUsGc, () => setUsGc(null));
   }, []);
 
   // default opponent: Cloud9's most frequent recent opponent that has its own file
@@ -146,7 +152,11 @@ export function App() {
   if (error) return <div className="state">Could not load data: {error}</div>;
   if (!meta || !team || !filters || !mapName) return <div className="state">Loading scouting data...</div>;
   const played = roundsPlayed(team, { ...filters, players: [] });
-  const isUs = team.id === us?.id;
+  const isUs = team.id === us?.id || team.id === usGc?.id;
+  // answer as the Cloud9 roster that plays in the opponent's circuit: Game Changers opponents get Cloud9 GC
+  const teamMeta = meta.teams.find((t) => t.id === team.id);
+  const isGc = !!teamMeta && teamMeta.circuits.every((c) => c.startsWith('GC'));
+  const answer = isGc ? usGc : us;
 
   return (
     <div className="app">
@@ -233,7 +243,7 @@ export function App() {
           </div>
 
           {lens === 'utility' && (
-            <UtilityPanel meta={meta} team={team} us={isUs ? null : us} filters={filters} cat={cat} setCat={setCat} picked={picked} setPicked={setPicked} />
+            <UtilityPanel meta={meta} team={team} us={isUs ? null : answer} filters={filters} cat={cat} setCat={setCat} picked={picked} setPicked={setPicked} />
           )}
           {lens === 'operator' && <OperatorPanel meta={meta} team={team} filters={filters} picked={picked} setPicked={setPicked} />}
           {lens === 'setup' && <SetupPanel meta={meta} team={team} filters={filters} bucket={bucket ?? 2} />}
@@ -280,7 +290,7 @@ export function App() {
       {picker && (
         <TeamPicker
           meta={meta}
-          us={us}
+          ours={[us, usGc].filter((x): x is TeamData => !!x)}
           current={team.id}
           onPick={(id) => {
             setTeamId(id);
@@ -387,8 +397,11 @@ function UtilityPanel(props: {
   const top = findings[picked];
   const region = top ? (meta.maps[filters.map]?.callouts[top.callout]?.super ?? null) : null;
   const clears = useMemo(
-    () => (us && filters.side === 1 && us.id !== team.id ? clearOptions(us, meta, filters.map, region) : []),
-    [us, team.id, meta, filters, region],
+    () =>
+      us && filters.side === 1 && us.id !== team.id && top
+        ? clearOptions(us, meta, filters.map, region).filter((c) => c.verb !== 'destroys' || DESTROYABLE.has(top.ability))
+        : [],
+    [us, team.id, meta, filters, region, top],
   );
   return (
     <>
@@ -411,6 +424,16 @@ function UtilityPanel(props: {
             <b>{pct(top.rounds, top.of)}</b> of {sideWord(filters.side)} rounds on {agentName(meta, top.agent)} · {top.rounds} of {top.of}
             <Ci k={top.rounds} n={top.of} />
           </p>
+          {(() => {
+            const rs = region ? regionShare(team, meta, filters, team.players[top.player].id, top.ability, region) : null;
+            if (!rs || rs.rounds <= top.rounds) return null;
+            return (
+              <p className="hl-num">
+                Anywhere on the <b>{region}</b> side: {rs.rounds} of {rs.of} rounds
+                <Ci k={rs.rounds} n={rs.of} /> · {rs.callouts.map((c) => `${c.name} ${c.rounds}`).join(', ')}
+              </p>
+            );
+          })()}
           <Timing meta={meta} byBucket={top.byBucket} />
         </div>
       ) : (
@@ -439,12 +462,13 @@ function UtilityPanel(props: {
       </button>
       {top && filters.side === 1 && top.category === 'placeable' && us?.id !== team.id && (
         <div className="counter">
-          <p className="counter-title">How Cloud9 can answer</p>
+          <p className="counter-title">How {us?.name ?? 'Cloud9'} can answer</p>
           <p>
             Expect {top.abilityName} around <b>{top.calloutName}</b> before you walk in.
             {clears.length > 0
-              ? ` Utility Cloud9 already casts in ${region} on attack here that can deal with it:`
-              : ` Cloud9 has no logged utility in ${region ?? 'this area'} on this map that destroys, spots or suppresses it.`}
+              ? ` Utility ${us?.name ?? 'Cloud9'} already casts on the ${region} side on attack here that can deal with it:`
+              : ` ${us?.name ?? 'Cloud9'} has no logged utility on the ${region ?? 'same'} side of this map that ${DESTROYABLE.has(top.ability) ? 'destroys, spots or suppresses' : 'spots or suppresses'} it.`}
+            {!DESTROYABLE.has(top.ability) && ' It cannot simply be shot or blown up, so plan to see it and time your entry around it.'}
           </p>
           {clears.length > 0 && (
             <ul>
@@ -554,6 +578,7 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
       </ol>
       {total > 0 && (
         <div className="kvbox">
+          <OpExtras team={team} filters={filters} />
           <div className="kv">
             <span>No Operator</span>
             <b>{plural(holders.none, 'round')}</b>
@@ -579,10 +604,10 @@ function OpHeadline({ op, side }: { op: OpPlayer; side: number }) {
   if (side === 1 && early && mid && early.rounds >= 8 && mid.rounds >= 5) {
     const er = early.forward / early.rounds;
     const mr = mid.forward / mid.rounds;
-    if (er >= 0.4 && er - mr >= 0.2)
+    if (er >= 0.3 && er - mr >= 0.15)
       return (
         <h1>
-          {op.playerName} takes a <em>forward Operator</em> angle in {pct(early.forward, early.rounds)} of rounds at 0-20s, {pct(mid.forward, mid.rounds)} at 20-40s
+          {op.playerName} plays the <em>Operator forward</em> in {pct(early.forward, early.rounds)} of rounds at 0-20s, {pct(mid.forward, mid.rounds)} at 20-40s
         </h1>
       );
     if (er <= 0.2)
@@ -599,15 +624,54 @@ function OpHeadline({ op, side }: { op: OpPlayer; side: number }) {
   );
 }
 
+function OpExtras({ team, filters }: { team: TeamData; filters: Filters }) {
+  const mi = team.maps.indexOf(filters.map);
+  const ok = (e: number, m: number, side: number) =>
+    m === mi && side === filters.side && (!filters.events?.length || filters.events.includes(team.events[e]));
+  const seq = (team.opSeq ?? []).filter(([e, m, sd]) => ok(e, m, sd)).reduce((a, r) => a + r[3], 0);
+  const sw = (team.opSwitch ?? []).filter(([e, m, sd]) => ok(e, m, sd)).reduce((a, r) => a + r[3], 0);
+  const guns = new Map<string, number>();
+  for (const [e, m, sd, p, w, n] of team.gun ?? []) {
+    if (!ok(e, m, sd) || w === 'operator') continue;
+    const k = `${team.players[p].name}|${w}`;
+    guns.set(k, (guns.get(k) ?? 0) + n);
+  }
+  const top = [...guns.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+  return (
+    <>
+      {seq > 0 && (
+        <div className="kv">
+          <span>Operator changes hands</span>
+          <b>
+            {sw} of {seq} back-to-back Operator rounds
+          </b>
+        </div>
+      )}
+      {top.map(([k, n]) => {
+        const [name, w] = k.split('|');
+        return (
+          <div className="kv" key={k}>
+            <span>{cap(w)}</span>
+            <b>
+              {name} · {plural(n, 'round')}
+            </b>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function OpCounter({ op, fwd }: { op: OpPlayer; fwd: ForwardSpot[] }) {
   const [early, mid] = op.phases;
   if (!early || early.rounds < 3) return null;
   const rate = early.forward / early.rounds;
+  // "forward" = at least two position samples (about 3 s apart) in cells attackers usually own early
   const where = fwd.map((f) => `${f.name} (${f.rounds})`).join(' and ');
   return (
     <div className="counter">
       <p className="counter-title">How Cloud9 can answer</p>
-      {rate >= 0.4 && fwd.length > 0 ? (
+      {rate >= 0.3 && fwd.length > 0 ? (
         <p>
           {op.playerName} pushes forward with the Operator early: forward in {early.forward} of {early.rounds} rounds in the first 20 s, most often at{' '}
           <b>{where}</b>. Clear {fwd[0].name} with utility before 20 s instead of dry-peeking it

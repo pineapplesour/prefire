@@ -12,6 +12,7 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 | Counter/setup tests and keyboard support | **Junie, Task 02** | Same pattern, plus a scoped UI change. |
 | Period filter bug fix + regression tests | **Junie, Task 03** | A reviewer found the bug; the fix was well defined. |
 | Spawn filter, 95% interval helpers + tests | **Junie, Task 04** | Small pure functions with clear numeric expectations. |
+| Region-level share of a setup + tests | **Junie, Task 05** | A new question over existing tables (`castRegion`, `castAny`). |
 | Forward-angle definition, anti-strat catalogue | Me | Game knowledge: which abilities really destroy a trap, what counts as an aggressive Operator angle. |
 | UI components and visual design | Me, checked with screenshots | Design needed many look-and-adjust loops at 1440 px and 390 px. |
 
@@ -32,7 +33,11 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 
 **Task 04 - Junie corrected my spec.** My spec gave "15 of 28 (54%, 95% CI 36-71%)" as an example. Junie implemented the interval, tested it, and reported that the Wilson interval for 15 of 28 is 36-70%, not 36-71%. It was right: the exact bounds are 35.8% and 70.5%, which round to 36-70%. The example in the spec was mine and wrong. It also reported that its build check was blocked by a call in `App.tsx` that I was editing at the same time, instead of touching a file outside its scope.
 
-Totals: 36 of the 40 tests in `web/src/lib` were written by Junie; I wrote 4 (the region-aware anti-strat test and the forward-spot tests).
+**Task 05 - region share.** A second review pointed out that one setup often appears under two neighbouring callouts (C Site in some rounds, C Bend in others), which understates how predictable it is. Task 05 asked for `regionShare`; Junie wrote it with six tests in one run. On Sentinels' Lotus defense it lifts Zellsis' Razorvine from 66 of 137 rounds at one callout to 104 of 137 anywhere on the C side.
+
+Totals: 42 of the 46 tests in `web/src/lib` were written by Junie; I wrote 4 (the region-aware anti-strat test and the forward-spot tests).
+
+**What I changed by hand after the same review.** The first "forward" rule counted one position sample in a forward cell. Position samples arrive only about every 3 s, so I required two, which filters out a single teleport or pass-through. G2's JAWGEMO on Lotus went from 14 of 28 to 11 of 28 forward rounds at 0-20 s (and 4 of 26 at 20-40 s). The headline example in this write-up got weaker, and more honest.
 
 ## What I checked after each run
 
