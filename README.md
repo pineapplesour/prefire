@@ -36,6 +36,10 @@ Every screen also has:
 
 The layout works on a 390 px phone as well as on a desk monitor.
 
+| Operator profiler (G2, Lotus) | Anti-strat (MIBR, Haven) | Phone |
+| --- | --- | --- |
+| ![Operator](docs/screens/desktop-operator.png) | ![Anti-strat](docs/screens/desktop-anti-strat.png) | ![Phone](docs/screens/mobile.png) |
+
 ## Data and method
 
 Source: the GRID VALORANT data from the hackathon starter kit (`val` series feeds plus the ability supplement). It covers 1,971 maps and 40,380 rounds from 2025-01-16 to 2026-09-02. Teams with at least 3 maps get their own scouting file (152 teams).
