@@ -164,7 +164,7 @@ def main() -> None:
         "playerRounds": Counter(), "agentRounds": Counter(),
         "cast": Counter(), "castRounds": Counter(), "aim": defaultdict(lambda: [0.0, 0.0, 0]),
         "pres": Counter(), "presRounds": Counter(),
-        "op": Counter(), "opPres": Counter(), "opPresRounds": Counter(), "castAny": Counter(), "opPhase": Counter(), "opPhaseAny": Counter(),
+        "op": Counter(), "opPres": Counter(), "opPresRounds": Counter(), "castAny": Counter(), "abilityRounds": Counter(), "opPhase": Counter(), "opPhaseAny": Counter(),
         "opPhaseAgg": Counter(), "opKills": Counter(), "opOpen": Counter(),
         "opHolder": Counter(), "firstDeath": Counter(), "firstKill": Counter(), "plant": Counter(),
         "matches": [], "name": None, "events": Counter(), "lastDate": "",
@@ -230,6 +230,8 @@ def main() -> None:
                     D["castRounds"][k] += 1
                 for k in seen_cast_any:
                     D["castAny"][k] += 1
+                for k in {k[:5] for k in seen_cast_any}:
+                    D["abilityRounds"][k] += 1
                 # positions
                 seen_pres = set()
                 seen_op = set()
@@ -336,6 +338,7 @@ def main() -> None:
                 "opPres": ["event", "map", "side", "player", "bucket", "cell", "samples"],
                 "opPresRounds": ["event", "map", "side", "player", "bucket", "callout", "rounds"],
                 "castAny": ["event", "map", "side", "player", "ability", "callout", "rounds"],
+                "abilityRounds": ["event", "map", "side", "player", "ability", "rounds"],
                 "opPhase": ["event", "map", "side", "player", "phase", "callout", "rounds"],
                 "opPhaseAny": ["event", "map", "side", "player", "phase", "rounds"],
                 "opPhaseAgg": ["event", "map", "side", "player", "phase", "rounds"],
@@ -361,6 +364,7 @@ def main() -> None:
             "opHolders": [K(e, m, s) + [h, n] for (e, m, s, h), n in D["opHolder"].items()],
             "opPres": [K(e, m, s) + [pidx[p], b, c, n] for (e, m, s, p, b, c), n in D["opPres"].items()],
             "opPresRounds": [K(e, m, s) + [pidx[p], b, co, n] for (e, m, s, p, b, co), n in D["opPresRounds"].items()],
+            "abilityRounds": [K(e, m, s) + [pidx[p], aidx[a], n] for (e, m, s, p, a), n in D["abilityRounds"].items()],
             "castAny": [K(e, m, s) + [pidx[p], aidx[a], co, n] for (e, m, s, p, a, co), n in D["castAny"].items()],
             "opPhase": [K(e, m, s) + [pidx[p], ph, co, n] for (e, m, s, p, ph, co), n in D["opPhase"].items()],
             "opPhaseAny": [K(e, m, s) + [pidx[p], ph, n] for (e, m, s, p, ph), n in D["opPhaseAny"].items()],

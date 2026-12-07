@@ -35,6 +35,7 @@ Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
 | `cast` | event, map, side, player, ability, bucket, cell, casts | ability casts by the cast position cell (48 grid) |
 | `castRounds` | event, map, side, player, ability, bucket, callout, rounds | rounds with at least one cast from that callout in that bucket |
 | `castAny` | event, map, side, player, ability, callout, rounds | rounds with at least one cast from that callout at any time |
+| `abilityRounds` | event, map, side, player, ability, rounds | rounds with at least one cast of the ability anywhere |
 | `aim` | map, side, ability, cell, du, dv, n | mean aim direction (unit vector in minimap space) of placeable and recon casts from a cell |
 | `pres` | event, map, side, bucket, cell, samples | whole-team position samples (at most 1 per player per second) on the 32 grid |
 | `presRounds` | event, map, side, player, bucket, callout, rounds | rounds the player was seen in that callout during that bucket |

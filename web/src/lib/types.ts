@@ -67,6 +67,7 @@ export type AgentRoundsRow = [event: number, map: number, side: Side, player: nu
 export type CastRow = [event: number, map: number, side: Side, player: number, ability: number, bucket: number, cell: number, casts: number];
 export type CastRoundsRow = [event: number, map: number, side: Side, player: number, ability: number, bucket: number, callout: number, rounds: number];
 export type CastAnyRow = [event: number, map: number, side: Side, player: number, ability: number, callout: number, rounds: number];
+export type AbilityRoundsRow = [event: number, map: number, side: Side, player: number, ability: number, rounds: number];
 export type AimRow = [map: number, side: Side, ability: number, cell: number, du: number, dv: number, n: number];
 export type PresRow = [event: number, map: number, side: Side, bucket: number, cell: number, samples: number];
 export type PresRoundsRow = [event: number, map: number, side: Side, player: number, bucket: number, callout: number, rounds: number];
@@ -96,6 +97,7 @@ export interface TeamData {
   cast: CastRow[];
   castRounds: CastRoundsRow[];
   castAny: CastAnyRow[];
+  abilityRounds: AbilityRoundsRow[];
   aim: AimRow[];
   pres: PresRow[];
   presRounds: PresRoundsRow[];

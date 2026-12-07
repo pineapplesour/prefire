@@ -1,0 +1,124 @@
+Junie 26.11.4 (4231.3) (pid=496266): log file: ~/.junie/logs/log-2026-12-07_090133-pid-496266.log
+Authenticated successfully
+● Opened file
+web/src/lib/types.ts
+The types file was opened to review the project’s data schema and query-related types.
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened as the first step before reviewing the query library requirements.
+● Opened file
+docs/tasks/01-query-library.md
+The query-library task document was opened to review the implementation requirements and test expectations.
+● Opened file
+docs/DATA.md
+The data format documentation was opened as part of reviewing the requirements for the query library.
+● Found "*" in web/src/lib
+web/src/lib/load.ts
+web/src/lib/types.ts
+● Found "(utilityFindings|roundsPlayed|operatorProfile|utilityHeat|opHolders|operatorHeat|presenceHeat|makeScope|wilson\(|share\()" in web/src
+web/src/lib/types.ts [72—76]
+web/src/lib/types.ts [101—105]
+● Opened file
+web/package.json
+The package configuration was opened for review.
+● Opened file
+web/tsconfig.app.json
+The application TypeScript configuration file was opened.
+● Found "*.md" in docs/tasks
+docs/tasks/01-query-library.md
+● Found "(opPhaseAgg|opPhaseAny|castAny|agentRounds|opHolders|attackerShare)" in pipeline
+pipeline/aggregate.py [162—170]
+pipeline/aggregate.py [201—205]
+pipeline/aggregate.py [230—234]
+pipeline/aggregate.py [268—274]
+pipeline/aggregate.py [326—330]
+...
+4 files more
+● Opened file
+web/src/lib/load.ts
+The load library file was opened to review its current implementation; no changes were made.
+● Edited files
+Created web/src/lib/query.ts
+A new query utility module was added with functions for filtering team data and calculating utility and operator statistics.
+● query-tests
+Added 17 synthetic tests in `web/src/lib/query.test.ts` covering all query exports, filters, ranking, denominators, and edge cases. `npm test` and a targeted no-emit type check pass; no build was run.
+Assumptions: `share(0, 0)` reports 0%; team-level totals ignore player filters; an explicit Operator player intersects the selected players. Agent display names match IDs in the fixture.
+! Running: cd web && npm test
+! Running: cd web && npm run build
+! Running: cd web && npx tsc -p tsconfig.app.json --noEmit
+● cd web && npm run build
+| > burnboard-web@0.0.0 build
+| > tsc -b && vite build
+| src/ui/App.tsx(147,9): error TS6133: 'mapMeta' is declared but its value is never read.
+● cd web && npx tsc -p tsconfig.app.json --noEmit
+| src/ui/App.tsx(147,9): error TS6133: 'mapMeta' is declared but its value is never read.
+● Opened file
+web/src/lib/query.test.ts
+The query test file was opened, but its contents are not summarized.
+● cd web && npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:05:47
+| Duration  122ms (tests 42%, import 28%, transform 19%, worker 10%, environment 1%)
+All 17 tests passed.
+! Running: git status --short && git diff --stat && git ls-files web/src/ui/App.tsx web/src/lib/types.ts
+● Found "abilityRounds" in web/src
+web/src/lib/counter.ts [16—20]
+web/src/lib/query.test.ts [102—106]
+web/src/lib/types.ts [68—72]
+web/src/lib/types.ts [98—102]
+● git status --short && git diff --stat && git ls-files web/src/ui/App.tsx web/src/lib/types.ts
+| M ../docs/DATA.md
+| ...
+| web/src/main.tsx         |  10 +--
+| 10 files changed, 13 insertions(+), 425 deletions(-)
+The working tree contains multiple modified, deleted, and untracked files, including changes to shared types. No additional test or build results were reported.
+● Opened file
+web/src/ui/App.tsx [115 - 235]
+The file was opened for inspection; the previous step noted that the requested TypeScript check and build remain blocked by an unused local.
+● Opened file
+web/src/lib/types.ts
+The types file was opened for review; no changes were made. Previous query tests pass, while the TypeScript check and build remain blocked by an unused local in another file.
+● Found "(mainAgent|\.agent|utilityFindings\(|presenceHeat\(|operatorProfile\(|share\()" in web/src/ui
+web/src/ui/App.tsx [305—309]
+web/src/ui/App.tsx [329—333]
+web/src/ui/App.tsx [341—345]
+web/src/ui/App.tsx [381—385]
+web/src/ui/App.tsx [402—406]
+...
+3 files more
+● Opened file
+docs/DATA.md
+Opened the aggregate data format documentation.
+● Edited files
+Updated src/lib/query.test.ts
+Added tests covering unknown ability metadata, missing agents or maps, unmatched player filters, and bucket handling.
+! Running: npm test
+! Running: npx tsc -p tsconfig.app.json --noEmit
+! Running: npx tsc --noEmit --target es2023 --module esnext --moduleResolution bundler --skipLibCheck --noUnusedLocals --noUnusedParameters --strict src/lib/query.ts src/lib/query.test.ts
+● npx tsc --noEmit --target es2023 --module esnext --moduleResolution bundler --skipLibCheck --noUnusedLocals --noUnusedParameters --strict src/lib/query.ts src/lib/query.test.ts
+| error TS5112: tsconfig.json is present but will not be loaded if files are specified on commandline. Use '--ignoreConfig' to skip this error.
+● npx tsc -p tsconfig.app.json --noEmit
+| src/ui/App.tsx(147,9): error TS6133: 'mapMeta' is declared but its value is never read.
+● npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:06:27
+| Duration  149ms (transform 64%, tests 20%, import 12%, worker 3%)
+All 19 tests passed.
+! Running: npx tsc --ignoreConfig --noEmit --target es2023 --module esnext --moduleResolution bundler --skipLibCheck --noUnusedLocals --noUnusedParameters --strict src/lib/query.ts src/lib/query.test.ts
+● npx tsc --ignoreConfig --noEmit --target es2023 --module esnext --moduleResolution bundler --skipLibCheck --noUnusedLocals --noUnusedParameters --strict src/lib/query.ts src/lib/query.test.ts
+TypeScript type-checking completed successfully with no errors.
+● TASK RESULT
+Implemented the query library and synthetic test suite.
+### Changes
+- Added filtered heat maps, utility findings, Operator profiles, and statistical helpers.
+- Added coverage for filters, rankings, denominators, and edge cases.
+### Verification
+- `npm test`: 19 tests passed; query files pass a strict TypeScript check.
+- Project TypeScript check and build fail on unused `mapMeta` in `web/src/ui/App.tsx:147`.
+### Notes
+- The UI file is outside the permitted edit scope and was left unchanged.
+# FILES
+Created web/src/lib/query.ts
+Created src/lib/query.test.ts
