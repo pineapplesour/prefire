@@ -1,0 +1,163 @@
+Junie 26.11.4 (4231.3) (pid=530826): log file: ~/.junie/logs/log-2026-12-07_093503-pid-530826.log
+Authenticated successfully
+● Opened file
+docs/DATA.md
+The data documentation file was opened.
+● Opened file
+AGENTS.md
+The project guidelines were opened and reviewed before inspecting the task and affected logic.
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened as the first step before inspecting the affected logic and tests.
+● Opened file
+docs/tasks/04-spawn-filter-and-intervals.md
+The task document was opened to review the requested spawn-filter and interval-text changes and their tests.
+! Running: git status --short
+● Found "utilityFindings|function wilson|const wilson|export.*wilson" in web/src/lib
+web/src/lib/query.test.ts [8—12]
+web/src/lib/query.test.ts [231—237]
+web/src/lib/query.test.ts [249—265]
+web/src/lib/query.test.ts [267—277]
+web/src/lib/query.test.ts [281—289]
+...
+4 files more
+● Opened file
+web/package.json
+The web package configuration was opened for review.
+● git status --short
+| M docs/DATA.md
+| ...
+| ?? web/src/lib/period.test.ts
+| ?? web/src/lib/period.ts
+Git status shows modified documentation, pipeline, and web files, along with new task documents and period-related files.
+● Opened file
+web/vite.config.ts
+The Vite configuration file was opened for review.
+● Opened file
+web/src/lib/query.test.ts [210 - 330]
+The query test file was opened for inspection; no changes or test results were reported.
+● Opened file
+web/src/lib/query.ts [1 - 111]
+The query library file was opened for inspection; no changes or other outcomes were reported.
+● Opened file
+web/src/lib/query.test.ts [1 - 111]
+The query test file was opened for inspection; no changes or test results were reported.
+● Opened file
+web/src/lib/query.ts [100 - 220]
+The query utility file was opened for inspection.
+● Edited files
+Updated web/src/lib/query.test.ts
+Added a test verifying spawn callouts are excluded before ranking and limiting unless explicitly included.
+! Running: cd web && npm test -- src/lib/query.test.ts
+● cd web && npm test -- src/lib/query.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:35:42
+| Duration  173ms (transform 52%, tests 31%, import 13%, worker 3%)
+● Edited files
+Updated src/lib/query.ts
+Updated the findings filter to exclude spawn locations by default, with an option to include them.
+! Running: npm test -- src/lib/query.test.ts
+! Running: node -e 'for (const [k,n] of [[15,28],[0,20],[20,20],[1,2],[0,0]]) { const z=1.96,p=k/n,z2=z*z,d=1+z2/n,c=(p+z2/(2*n))/d,m=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/d; console.log(k,n,c,m,Math.round(100*(c-m)),Math.round(100*(c+m))); }'
+● node -e 'for (const [k,n] of [[15,28],[0,20],[20,20],[1,2],[0,0]]) { const z=1.96,p=k/n,z2=z*z,d=1+z2/n,c=(p+z2/(2*n))/d,m=z*Math.sqrt(p*(1-p)/n+z2/(4*n*n))/d; console.log(k,n,c,m,Math.round(100*(c-m)),Math.round(100*(c+m))); }'
+| 15 28 0.5314054570122104 0.1732815055911937 36 70
+| ...
+| 1 2 0.5 0.40547134519913386 9 91
+| 0 0 NaN NaN NaN NaN
+The calculation completed successfully and printed interval bounds for the supplied counts, with the zero-trial case producing NaN values.
+● npm test -- src/lib/query.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:35:54
+| Duration  174ms (transform 58%, tests 25%, import 14%, worker 3%)
+All 20 query tests passed.
+● Edited files
+Created web/src/lib/evidence.test.ts
+Created web/src/lib/evidence.ts
+Added evidence utilities and tests for Wilson confidence intervals, evidence text formatting, and the low-sample threshold.
+● Edited files
+Deleted web/src/lib/evidence.test.ts
+Deleted web/src/lib/evidence.ts
+The undo action removed the evidence implementation and its test file.
+● Edited files
+Created src/lib/evidence.test.ts
+Created src/lib/evidence.ts
+Added evidence utilities for rounded confidence intervals, descriptive evidence text, and identifying samples with fewer than 20 rounds, along with tests for these behaviors.
+! Running: npm test
+! Running: npx tsc -p tsconfig.app.json --noEmit
+! Running: rmdir web/src/lib web/src web
+● npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:36:30
+| Duration  223ms (transform 49%, import 24%, tests 20%, worker 7%)
+● npx tsc -p tsconfig.app.json --noEmit
+| src/lib/counter.test.ts(5,7): error TS2741: Property 'forwardMinSamples' is missing in type '{ built: string; source: string; games: number; rounds: number; dateRange: [string, string]; grid: number; presenceGrid: number; aggressiveShare: number; buckets: never[]; opPhases: never[]; teams: never[]; maps: {}; abilities: { dart: { name: string; agent: string; slot: string; category: "recon"; clears: string; }...' but required in type 'Meta'.
+| ...
+| src/lib/setup.test.ts(29,3): error TS2739: Type '{ id: string; name: string; lastDate: string; events: string[]; maps: string[]; players: { id: string; name: string; agents: {}; }[]; abilities: never[]; rounds: never[]; games: never[]; playerRounds: never[]; agentRounds: never[]; cast: never[]; castRounds: never[]; ... 17 more ...; matches: never[]; }' is missing the following properties from type 'TeamData': castRegion, opFwd
+| src/ui/App.tsx(378,60): error TS2554: Expected 4-5 arguments, but got 3.
+● rmdir web/src/lib web/src web
+The empty web directories were removed successfully. Previously started test and TypeScript-check processes remain active.
+! Running: npm test -- src/lib/query.test.ts src/lib/evidence.test.ts
+! Running: git diff -- src/lib/types.ts src/lib/counter.ts src/lib/counter.test.ts src/ui/App.tsx
+● Opened file
+web/src/lib/counter.ts
+The counter module was opened for inspection; no changes or test results were reported.
+● Opened file
+web/src/lib/types.ts
+The types file was opened for inspection; no changes were made.
+● Opened file
+web/src/lib/query.test.ts [85 - 205]
+The query test file was opened for inspection; no test results or changes were reported.
+● git diff -- src/lib/types.ts src/lib/counter.ts src/lib/counter.test.ts src/ui/App.tsx
+| diff --git a/web/src/lib/counter.ts b/web/src/lib/counter.ts
+| ...
+| <button className={period === 'all' ? 'on' : ''} onClick={() => setPeriod('all')}>
+| All data
+The diff was reviewed for the four in-scope files; the command completed successfully, while the related test process was still running.
+● npm test -- src/lib/query.test.ts src/lib/evidence.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:36:40
+| Duration  113ms (tests 37%, import 32%, transform 22%, worker 9%)
+The targeted query and evidence tests passed: 25 tests across 2 files.
+● Edited files
+Updated src/lib/query.test.ts
+Updated the query test fixtures with the additional forward-related fields and configuration value.
+! Running: build_dir=$(mktemp -d ./.task04-build.XXXXXX) && trap 'rm -rf -- "$build_dir"' EXIT && npm run build -- --outDir "$build_dir"
+● build_dir=$(mktemp -d ./.task04-build.XXXXXX) && trap 'rm -rf -- "$build_dir"' EXIT && npm run build -- --outDir "$build_dir"
+| > burnboard-web@0.0.0 build
+| > tsc -b && vite build --outDir ./.task04-build.TDtK8Y
+| src/ui/App.tsx(378,60): error TS2554: Expected 4-5 arguments, but got 3.
+! Running: npx tsc -p tsconfig.app.json --noEmit
+! Running: npm test
+! Running: git status --short && git diff -- src/lib/query.ts src/lib/query.test.ts
+● npx tsc -p tsconfig.app.json --noEmit
+| src/ui/App.tsx(378,60): error TS2554: Expected 4-5 arguments, but got 3.
+● git status --short && git diff -- src/lib/query.ts src/lib/query.test.ts
+| M ../docs/DATA.md
+| ...
+| if (of < (opts?.minRounds ?? 8)) continue;
+| const key = JSON.stringify([player, abilityIndex, callout]);
+The working tree contains multiple modified files, including the query implementation and tests. The test and type-check processes are still running, so no new results are available.
+● npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:36:59
+| Duration  345ms (transform 54%, import 24%, tests 14%, worker 8%)
+All tests passed: 6 test files and 40 tests.
+● TASK RESULT
+Implemented spawn filtering and uncertainty text helpers.
+### Changes
+- Hide spawn findings by default, with an opt-in to include them.
+- Added Wilson interval, evidence text and low-sample helpers with tests.
+### Verification
+- `npm test`: 40 tests passed.
+- Type-check and temporary build are blocked by an unrelated `clearOptions` call in `App.tsx:378`.
+### Notes
+- The existing Wilson calculation gives 36-70% for 15 of 28, rather than the illustrative 36-71%.
+# FILES
+Updated src/lib/query.test.ts
+Updated src/lib/query.ts
+Created src/lib/evidence.test.ts
+Created src/lib/evidence.ts

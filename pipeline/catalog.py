@@ -44,14 +44,14 @@ def category(ability: str) -> str:
     return "other"
 
 
-# Abilities that let an attacker find or destroy placed utility before walking into it.
-# Written by us from ability descriptions; shown in the app as "can clear or reveal".
+# Abilities that can deal with placed utility (trips, cameras, alarm bots, Vyse walls) before an attacker walks into it.
+# "destroys": damages deployables. "spots": a drone or similar that lets you see the device and shoot it.
+# "suppresses": suppression disables deployables for a few seconds. Player-only reveals (Recon Bolt, Haunt,
+# Seekers, Prowler) are deliberately not listed: they show enemies, not their utility.
 CLEARS = {
-    "recon-bolt": "reveals", "owl-drone": "scouts and tags", "shock-bolt": "destroys", "haunt": "reveals",
-    "prowler": "scouts", "trailblazer": "scouts", "seekers": "hunts", "zero-point": "suppresses",
-    "frag-ment": "destroys", "wingman": "scouts", "stealth-drone": "scouts", "special-delivery": "destroys",
-    "guided-salvo": "destroys", "boom-bot": "scouts", "paint-shells": "destroys", "blast-pack": "destroys",
-    "aftershock": "destroys", "fault-line": "pushes through", "fakeout": "baits", "dizzy": "scouts",
-    "snake-bite": "destroys", "incendiary": "destroys", "nanoswarm": "destroys", "mosh-pit": "destroys",
-    "hot-hands": "destroys", "orbital-strike": "destroys", "null-cmd": "suppresses",
+    "shock-bolt": "destroys", "frag-ment": "destroys", "aftershock": "destroys", "paint-shells": "destroys",
+    "blast-pack": "destroys", "snake-bite": "destroys", "incendiary": "destroys", "mosh-pit": "destroys",
+    "hot-hands": "destroys", "guided-salvo": "destroys", "orbital-strike": "destroys",
+    "owl-drone": "spots", "trailblazer": "spots", "stealth-drone": "spots",
+    "zero-point": "suppresses", "null-cmd": "suppresses",
 }

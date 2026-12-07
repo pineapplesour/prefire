@@ -14,7 +14,9 @@ Built for the Cloud9 x JetBrains "Sky's The Limit" 2026 hackathon, **Category 1:
 
 Pick an opponent, a map and a side. Prefire answers in one sentence, shows it on the minimap and puts the sample size next to it.
 
-> **Zellsis uses Razorvine from C Site** - 50% of rounds, 50 of 101 defense rounds on Vyse (Sentinels, Lotus, 2025).
+> **Zellsis uses Razorvine from C Site** - 48% of defense rounds on Vyse, 66 of 137 (95% CI 40-56%) (Sentinels, Lotus, 2025).
+>
+> **JAWGEMO takes a forward Operator angle in 50% of rounds at 0-20s, 19% at 20-40s** - 14 of 28 vs 5 of 26 Operator rounds, forward most often at C Main (G2 Esports, Lotus defense, all data).
 
 | Lens | Question it answers | What is on the map |
 | --- | --- | --- |
@@ -26,10 +28,11 @@ The **round clock** under the map is the main control. Scrub it (or press play) 
 
 Every screen also has:
 
-- **"How Cloud9 can answer"**: an anti-strat hint. For utility it lists Cloud9 players who already use abilities on that map that reveal or destroy the setup (for example Fade's Haunt or KAY/O's ZERO/point), with how often they use them. For the Operator it turns the phase split into a plain timing read ("plays the Operator back early, take map control before 20 s").
+- **"How Cloud9 can answer"**: an anti-strat hint. For a utility setup it lists Cloud9 players whose own utility can destroy it (Raze's Paint Shells, Tejo's Guided Salvo, Sova's Shock Bolt ...), spot it (drones) or suppress it (KAY/O), counted only in rounds where they cast it in the same part of the map (A, B, C or Mid). Player-only reveals such as Recon Bolt or Haunt are deliberately left out: they show players, not traps. For the Operator it names the forward spot and the timing ("clear C Main with utility before 20 s; after 20 s they are forward in only 5 of 26 rounds").
 - **Evidence box**: maps, rounds, rounds won, events in the sample, and the list of matches behind the numbers.
 - **Self-scout**: pick Cloud9 itself in the team picker to see what opponents can read about you.
-- **Filters**: side, period (latest year or all data), player, utility type (placeables first, then recon, smokes, stall, flashes).
+- **Filters**: side, period (latest year of matches or all data), player, utility type (placeables first, then recon, smokes, stall, flashes). Casts from spawn (buy-phase setup) are hidden by default and one click away.
+- **Uncertainty**: headline rates carry a 95% Wilson interval, and samples under 20 rounds get a "low sample" badge.
 
 The layout works on a 390 px phone as well as on a desk monitor.
 
@@ -42,7 +45,7 @@ The pipeline in `pipeline/` is Python 3.14 with the standard library only.
 1. **`extract.py`** streams every series feed and its ability supplement (no full decompression to disk). For each map it keeps team sides, loadouts, player positions (one sample per second), kills, the plant, the round winner and every ability cast, with times measured from the barrier drop. Only the first session of each game is kept and rolled-back games are dropped.
 2. **`aggregate.py`** turns that into counts only, per team, map, side and time bucket:
    - **Utility**: rounds in which a player cast an ability from a 48 x 48 map cell, against the rounds that player played that agent on that map and side. Aim direction is the average view vector of placeable and recon casts.
-   - **Operator**: rounds with an Operator in the loadout, the holder's position per phase (0-20 s, 20-40 s, 40 s+), and whether the position is *forward*. A cell counts as forward when, across all teams, attackers are there in at least 35% of samples in the first 20 s.
+   - **Operator**: rounds with an Operator in the loadout, the holder's position per phase (0-20 s, 20-40 s, 40 s+), and whether the position is *forward*. A cell counts as forward when, across all teams, attackers make up at least 35% of its position samples in the first 20 s (over at least 50 samples), and it is neither on the defender side nor on a bomb site. The forward callouts per phase are kept too, so the app can say *where* the aggressive angle is.
    - **Positions**: team presence on a 32 x 32 grid per time bucket.
    - Callouts come from the official map callout points; a cell takes the name of the nearest one.
 3. **`fetch_assets.py`** downloads minimaps, callouts and the world-to-minimap transform from valorant-api.com.
@@ -53,7 +56,9 @@ The web app (`web/`, Vite + React + TypeScript) loads `meta.json` plus one file 
 
 - A cast position is where the player stood when they used the ability, not where a thrown ability landed. The UI says "from" and shows the aim direction for that reason.
 - Spots and rates come from the selected period only. The period switch defaults to the team's latest year; small samples are labelled with their round count rather than hidden.
-- A utility finding needs at least 8 rounds of that player on that agent, map and side, so a 3 of 3 spot never outranks 50 of 101.
+- A utility finding needs at least 8 rounds of that player on that agent, map and side, so a 3 of 3 spot never outranks 66 of 137.
+- The VCT Americas data in the starter kit ends on 2025-08-30, so the Cloud9 self-scout and the anti-strat lists reflect Cloud9's 2025 roster. Game Changers data runs to 2026-09-02.
+- "Forward" is learned from where attackers stand early across all teams; it is a map-level definition, not a per-team one.
 
 ### Data licence
 
@@ -69,7 +74,7 @@ cd web && npm install && npm test && npm run dev
 
 ## JetBrains tools
 
-- **Junie (CLI 26.11.4)** wrote the query library (`web/src/lib/query.ts` and its 19 tests) and the second task's tests and keyboard support, each from a written task spec in [`docs/tasks/`](docs/tasks/). Project rules for agents live in [`.junie/guidelines.md`](.junie/guidelines.md). The full Junie transcripts are in [`docs/ai-workflow/`](docs/ai-workflow/).
+- **Junie (CLI 26.11.4)** ran four tasks from written specs in [`docs/tasks/`](docs/tasks/): the query library and its tests (01), anti-strat/position tests and keyboard support (02), the fix for the latest-year period filter with regression tests (03), and the spawn filter plus the 95% interval helpers (04). Project rules for agents live in [`.junie/guidelines.md`](.junie/guidelines.md). The full Junie transcripts are in [`docs/ai-workflow/`](docs/ai-workflow/).
 - See [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) for how the work was split between human-written pipeline code, specs and Junie runs, and what was checked after each run.
 
 ## Repository

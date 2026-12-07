@@ -16,7 +16,7 @@ import type { Filters, Meta, TeamData } from './types';
 const meta: Meta = {
   built: '2026-01-01', source: 'synthetic', games: 5, rounds: 100,
   dateRange: ['2026-01-01', '2026-02-01'], grid: 4, presenceGrid: 2,
-  aggressiveShare: 0.6,
+  aggressiveShare: 0.6, forwardMinSamples: 50,
   buckets: ['buy', '0-10', '10-20', '20-30'],
   opPhases: ['0-20', '20-40', '40+'],
   teams: [],
@@ -31,12 +31,14 @@ const meta: Meta = {
       ],
       cellCallout: Array<number>(16).fill(0),
       attackerShare: Array<number | null>(16).fill(null),
+      forward: [],
       image: 'Ascent.png',
     },
     Bind: {
       callouts: [{ name: 'A Site', super: 'A', u: 0.3, v: 0.4 }],
       cellCallout: Array<number>(16).fill(0),
       attackerShare: Array<number | null>(16).fill(null),
+      forward: [],
       image: 'Bind.png',
     },
   },
@@ -101,7 +103,7 @@ function fixture(): TeamData {
       [0, 0, 1, 0, 0, 1, 1, 5], [0, 0, 1, 2, 0, 1, 1, 7],
       [0, 0, 0, 0, 0, 1, 0, 90], [0, 1, 1, 0, 0, 1, 0, 90],
     ],
-    abilityRounds: [],
+    castRegion: [], abilityRounds: [],
     aim: [],
     pres: [
       [0, 0, 1, 1, 0, 3], [1, 0, 1, 1, 0, 4], [0, 0, 1, 1, 3, 5],
@@ -137,6 +139,7 @@ function fixture(): TeamData {
       [0, 0, 1, 0, 1, 1], [0, 0, 0, 0, 0, 90],
     ],
     opPhaseAgg: [[0, 0, 1, 0, 0, 1], [1, 0, 1, 0, 0, 1], [0, 1, 1, 0, 0, 90]],
+    opFwd: [],
     opKills: [
       [0, 0, 1, 0, 1, 0, 2], [1, 0, 1, 0, 2, 1, 3],
       [0, 0, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0, 90],
@@ -231,6 +234,29 @@ describe('utilityHeat', () => {
 });
 
 describe('utilityFindings', () => {
+  it('hides spawn callouts before ranking and limits unless explicitly included', () => {
+    const team = fixture();
+    const map = meta.maps.Ascent;
+    const withSpawns: Meta = {
+      ...meta,
+      maps: { ...meta.maps, Ascent: { ...map, callouts: [
+        ...map.callouts,
+        { name: 'Attacker Spawn', super: 'Attacker Side', u: 0, v: 0 },
+        { name: 'Defender Spawn', super: 'Defender Side', u: 1, v: 1 },
+        { name: 'Spawn Alley', super: 'Mid', u: 0.5, v: 0.5 },
+      ] } },
+    };
+    team.castAny = [
+      [0, 0, 1, 0, 0, 5, 10], [0, 0, 1, 0, 0, 6, 9],
+      [0, 0, 1, 0, 0, 0, 8], [0, 0, 1, 0, 0, 7, 7],
+    ];
+    const names = (opts?: Parameters<typeof utilityFindings>[3]) =>
+      utilityFindings(team, withSpawns, filters, opts).map((finding) => finding.calloutName);
+    expect(names()).toEqual(['A Main', 'Spawn Alley']);
+    expect(names({ includeSpawns: false, limit: 1 })).toEqual(['A Main']);
+    expect(names({ includeSpawns: true })).toEqual(['Attacker Spawn', 'Defender Spawn']);
+  });
+
   it('uses castAny and the player ability-agent denominator, ranks by category and share, and caps each pair at two', () => {
     const findings = utilityFindings(fixture(), meta, filters);
     expect(findings.map(({ player, ability, callout, rounds, of }) => [player, ability, callout, rounds, of])).toEqual([

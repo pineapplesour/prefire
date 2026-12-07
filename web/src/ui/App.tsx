@@ -13,6 +13,9 @@ import {
 } from '../lib/query';
 import { clearOptions } from '../lib/counter';
 import { setupSpots } from '../lib/setup';
+import { forwardSpots, type ForwardSpot } from '../lib/operator';
+import { interval, isLowSample } from '../lib/evidence';
+import { latestYear, latestYearEvents } from '../lib/period';
 import type { Category, Filters, Meta, Side, TeamData } from '../lib/types';
 import { MapView, type Arrow, type Pin } from './MapView';
 import { Clock } from './Clock';
@@ -48,12 +51,6 @@ function readHash(): UrlState {
     lens: (q.get('lens') as Lens | null) ?? undefined,
     period: (q.get('period') as 'recent' | 'all' | null) ?? undefined,
   };
-}
-
-function latestYearEvents(team: TeamData): string[] {
-  const year = (e: string) => (e.match(/20\d\d/) ?? ['0'])[0];
-  const latest = team.events.map(year).sort().at(-1);
-  return team.events.filter((e) => year(e) === latest);
 }
 
 export function App() {
@@ -167,7 +164,7 @@ export function App() {
         <div className="top-right">
           <div className="seg" role="tablist" aria-label="Period">
             <button className={period === 'recent' ? 'on' : ''} onClick={() => setPeriod('recent')}>
-              {(latestYearEvents(team)[0]?.match(/20\d\d/) ?? ['Latest'])[0]}
+              {latestYear(team) ?? 'Latest'}
             </button>
             <button className={period === 'all' ? 'on' : ''} onClick={() => setPeriod('all')}>
               All data
@@ -340,11 +337,15 @@ function LensMap(props: {
       const op = ops[picked];
       const heat = op ? operatorHeat(team, meta, filters, op.player) : null;
       const caption = op
-        ? `${op.playerName} with the Operator${bucket != null ? `, ${meta.buckets[bucket]}` : ''}: where they were seen.`
+        ? `${op.playerName} with the Operator${bucket != null ? `, ${meta.buckets[bucket]}` : ''}: where they were seen. Pins: most seen spot per phase${filters.side === 1 ? ', Fwd = most common forward spot at 0-20s' : ''}.`
         : 'Nobody on this team held the Operator here.';
       const pins: Pin[] = op
-        ? op.phases.flatMap((ph) => ph.top.slice(0, 1).map((t) => ({ u: mapMeta.callouts[t.callout].u, v: mapMeta.callouts[t.callout].v, label: ph.label.replace('s', ''), strong: true })))
+        ? op.phases.flatMap((ph) => ph.top.slice(0, 1).map((t) => ({ u: mapMeta.callouts[t.callout].u, v: mapMeta.callouts[t.callout].v, label: ph.label.replace('s', '') })))
         : [];
+      if (op && filters.side === 1) {
+        const fw = forwardSpots(team, meta, filters, op.player, 0, 1)[0];
+        if (fw) pins.push({ u: fw.u, v: fw.v, label: 'Fwd', strong: true });
+      }
       return { heat, grid: meta.grid, pins, arrows: [], caption, hl: null };
     }
     const b = bucket ?? 2;
@@ -378,9 +379,17 @@ function UtilityPanel(props: {
   setPicked: (i: number) => void;
 }) {
   const { meta, team, us, filters, cat, setCat, picked, setPicked } = props;
-  const findings: UtilityFinding[] = useMemo(() => utilityFindings(team, meta, { ...filters, buckets: [] }, { limit: 6 }), [team, meta, filters]);
+  const [spawns, setSpawns] = useState(false);
+  const findings: UtilityFinding[] = useMemo(
+    () => utilityFindings(team, meta, { ...filters, buckets: [] }, { limit: 6, includeSpawns: spawns }),
+    [team, meta, filters, spawns],
+  );
   const top = findings[picked];
-  const clears = useMemo(() => (us && filters.side === 1 ? clearOptions(us, meta, filters.map) : []), [us, meta, filters]);
+  const region = top ? (meta.maps[filters.map]?.callouts[top.callout]?.super ?? null) : null;
+  const clears = useMemo(
+    () => (us && filters.side === 1 && us.id !== team.id ? clearOptions(us, meta, filters.map, region) : []),
+    [us, team.id, meta, filters, region],
+  );
   return (
     <>
       <div className="chips small" aria-label="Utility type">
@@ -399,7 +408,8 @@ function UtilityPanel(props: {
             {top.playerName} uses <em>{top.abilityName}</em> from {top.calloutName}
           </h1>
           <p className="hl-num">
-            <b>{pct(top.rounds, top.of)}</b> of rounds · {top.rounds} of {top.of} {sideWord(filters.side)} rounds on {agentName(meta, top.agent)}
+            <b>{pct(top.rounds, top.of)}</b> of {sideWord(filters.side)} rounds on {agentName(meta, top.agent)} · {top.rounds} of {top.of}
+            <Ci k={top.rounds} n={top.of} />
           </p>
           <Timing meta={meta} byBucket={top.byBucket} />
         </div>
@@ -424,18 +434,23 @@ function UtilityPanel(props: {
           </li>
         ))}
       </ol>
-      {top && filters.side === 1 && top.category === 'placeable' && (
+      <button className="link" onClick={() => setSpawns((v) => !v)}>
+        {spawns ? 'Hide casts from spawn' : 'Casts from spawn are hidden (buy-phase setup). Show them'}
+      </button>
+      {top && filters.side === 1 && top.category === 'placeable' && us?.id !== team.id && (
         <div className="counter">
           <p className="counter-title">How Cloud9 can answer</p>
           <p>
             Expect {top.abilityName} around <b>{top.calloutName}</b> before you walk in.
-            {clears.length > 0 ? ' Utility your team already uses on this map that can find or break it:' : ' Your team has no scouting utility logged on this map yet.'}
+            {clears.length > 0
+              ? ` Utility Cloud9 already casts in ${region} on attack here that can deal with it:`
+              : ` Cloud9 has no logged utility in ${region ?? 'this area'} on this map that destroys, spots or suppresses it.`}
           </p>
           {clears.length > 0 && (
             <ul>
               {clears.map((c) => (
                 <li key={c.playerName + c.ability}>
-                  <b>{c.playerName}</b> · {c.abilityName} ({c.verb}) · used in {c.rounds} of {c.of} attack rounds
+                  <b>{c.playerName}</b> · {c.abilityName} ({c.verb} it) · cast in {region} in {c.rounds} of {c.of} attack rounds on {agentName(meta, meta.abilities[c.ability]?.agent ?? null)}
                 </li>
               ))}
             </ul>
@@ -474,6 +489,18 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
             {sideWord(filters.side, true)} · {cap(filters.map)} · Operator
           </p>
           <OpHeadline op={op} side={filters.side} />
+          {filters.side === 1 && op.phases[0]?.rounds > 0 && (
+            <p className="hl-num">
+              Forward at 0-20s: {op.phases[0].forward} of {op.phases[0].rounds}
+              <Ci k={op.phases[0].forward} n={op.phases[0].rounds} />
+              {op.phases[1]?.rounds > 0 && (
+                <>
+                  {' '}· at 20-40s: {op.phases[1].forward} of {op.phases[1].rounds}
+                  <Ci k={op.phases[1].forward} n={op.phases[1].rounds} />
+                </>
+              )}
+            </p>
+          )}
           <p className="hl-num">
             Holds the Operator in {op.opRounds} of {op.rounds} {sideWord(filters.side)} rounds ({pct(op.opRounds, op.rounds)}) ·{' '}
             {plural(op.kills, 'Operator kill')}, {op.openingKills} of them opening kills
@@ -491,6 +518,9 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
                     {filters.side === 1 && (
                       <span className={ph.forward / ph.rounds >= 0.5 ? 'tag hot' : 'tag'}>
                         Forward {ph.forward} of {ph.rounds}
+                        {ph.forward > 0 && forwardSpots(team, meta, filters, op.player, ph.phase, 1)[0]
+                          ? ` · ${forwardSpots(team, meta, filters, op.player, ph.phase, 1)[0].name}`
+                          : ''}
                       </span>
                     )}
                   </>
@@ -538,7 +568,7 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
           </div>
         </div>
       )}
-      {op && filters.side === 1 && <OpCounter op={op} />}
+      {op && filters.side === 1 && <OpCounter op={op} fwd={forwardSpots(team, meta, filters, op.player, 0, 2)} />}
     </>
   );
 }
@@ -569,22 +599,25 @@ function OpHeadline({ op, side }: { op: OpPlayer; side: number }) {
   );
 }
 
-function OpCounter({ op }: { op: OpPlayer }) {
-  const early = op.phases[0];
-  const late = op.phases[1];
+function OpCounter({ op, fwd }: { op: OpPlayer; fwd: ForwardSpot[] }) {
+  const [early, mid] = op.phases;
   if (!early || early.rounds < 3) return null;
-  const fwd = early.forward / early.rounds;
+  const rate = early.forward / early.rounds;
+  const where = fwd.map((f) => `${f.name} (${f.rounds})`).join(' and ');
   return (
     <div className="counter">
       <p className="counter-title">How Cloud9 can answer</p>
-      {fwd >= 0.4 ? (
+      {rate >= 0.4 && fwd.length > 0 ? (
         <p>
-          {op.playerName} takes a forward Operator angle early ({early.forward} of {early.rounds} rounds in the first 20 s). Do not dry-peek {early.top[0]?.name}: flash or smoke it, or make them commit and trade.
+          {op.playerName} pushes forward with the Operator early: forward in {early.forward} of {early.rounds} rounds in the first 20 s, most often at{' '}
+          <b>{where}</b>. Clear {fwd[0].name} with utility before 20 s instead of dry-peeking it
+          {mid && mid.rounds > 0 ? `; after 20 s they are forward in only ${mid.forward} of ${mid.rounds} rounds, usually back at ${mid.top[0]?.name ?? 'site'}.` : '.'}
         </p>
       ) : (
         <p>
-          {op.playerName} plays the Operator back early ({early.rounds - early.forward} of {early.rounds} rounds not forward in the first 20 s), most often at {early.top[0]?.name}. You can take early map control
-          {late && late.top[0] ? `; after 20 s they are most often at ${late.top[0].name}` : ''}.
+          {op.playerName} plays the Operator back early: forward in only {early.forward} of {early.rounds} rounds in the first 20 s, most often at{' '}
+          <b>{early.top[0]?.name}</b>. Take early map control on the other lanes before 20 s
+          {mid && mid.top[0] ? `; after 20 s they are most often at ${mid.top[0].name}.` : '.'}
         </p>
       )}
     </div>
@@ -630,6 +663,17 @@ function SetupPanel({ meta, team, filters, bucket }: { meta: Meta; team: TeamDat
 
 function cap(s: string): string {
   return s[0].toUpperCase() + s.slice(1);
+}
+
+/** 95% Wilson interval, plus a badge when the sample is small. */
+function Ci({ k, n }: { k: number; n: number }) {
+  if (n === 0) return null;
+  const { low, high } = interval(k, n);
+  return (
+    <span className="ci">
+      {' '}(95% CI {low}-{high}%){isLowSample(n) && <span className="low">low sample</span>}
+    </span>
+  );
 }
 
 function agentName(meta: Meta, id: string | null): string {

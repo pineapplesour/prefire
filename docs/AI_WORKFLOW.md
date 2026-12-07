@@ -10,6 +10,9 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 | Aggregate format (`docs/DATA.md`) | Me | Once every table was written down, the front end became a well-specified problem. |
 | Query library + tests (`web/src/lib/query.ts`, `query.test.ts`) | **Junie, Task 01** | Pure functions over a documented format, easy to test with synthetic fixtures. |
 | Counter/setup tests and keyboard support | **Junie, Task 02** | Same pattern, plus a scoped UI change. |
+| Period filter bug fix + regression tests | **Junie, Task 03** | A reviewer found the bug; the fix was well defined. |
+| Spawn filter, 95% interval helpers + tests | **Junie, Task 04** | Small pure functions with clear numeric expectations. |
+| Forward-angle definition, anti-strat catalogue | Me | Game knowledge: which abilities really destroy a trap, what counts as an aggressive Operator angle. |
 | UI components and visual design | Me, checked with screenshots | Design needed many look-and-adjust loops at 1440 px and 390 px. |
 
 ## The loop
@@ -25,11 +28,17 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 
 **Task 02 - tests and keyboard.** Junie added 8 tests for the anti-strat helper (`clearOptions`) and the position helper (`setupSpots`), arrow-key navigation with `role="radiogroup"` on the round clock, Escape to close the team picker and Enter to pick the first search result. Total: 27 tests passing. It built into a temporary directory so as not to touch my running preview, then deleted it.
 
+**Task 03 - a real bug.** An independent review of the first version found that the "2025" button dropped every event without a year in its name, such as Masters Toronto, so Sentinels on Lotus showed 11 maps instead of 14 and my headline example said 50 of 101 instead of 66 of 137. I wrote the bug up as Task 03; Junie moved the period logic into a pure `period.ts` (year taken from match dates, not names) with regression tests for exactly that case.
+
+**Task 04 - Junie corrected my spec.** My spec gave "15 of 28 (54%, 95% CI 36-71%)" as an example. Junie implemented the interval, tested it, and reported that the Wilson interval for 15 of 28 is 36-70%, not 36-71%. It was right: the exact bounds are 35.8% and 70.5%, which round to 36-70%. The example in the spec was mine and wrong. It also reported that its build check was blocked by a call in `App.tsx` that I was editing at the same time, instead of touching a file outside its scope.
+
+Totals: 36 of the 40 tests in `web/src/lib` were written by Junie; I wrote 4 (the region-aware anti-strat test and the forward-spot tests).
+
 ## What I checked after each run
 
 - `npm test`, `tsc -p tsconfig.app.json --noEmit`, `npm run build`.
 - That no file outside the allowed list changed (`git status`).
-- That the numbers on screen still matched a hand count from the aggregate JSON for one case (Sentinels, Lotus, defense: Zellsis Razorvine 50 of 101 rounds).
+- That the numbers on screen still matched a hand count from the aggregate JSON for one case. The first hand count (Zellsis Razorvine, 50 of 101) used the same faulty period definition as the app, so it agreed with the bug. Lesson: check the definition, not only the arithmetic. After Task 03 it is 66 of 137, and the 2025 sample is 14 maps.
 
 ## Lesson
 

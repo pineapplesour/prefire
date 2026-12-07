@@ -50,9 +50,20 @@ function fixture(): TeamData {
   };
 }
 
+describe('clearOptions by region', () => {
+  it('counts only rounds cast from the target region', () => {
+    const team = { ...fixture(), castRegion: [[0, 0, 0, 0, 0, 'C', 2], [1, 0, 0, 0, 0, 'A', 4], [0, 0, 0, 4, 2, 'C', 7]] } as TeamData;
+    expect(clearOptions(team, meta, 'Ascent', 'C', 10).map((o) => [o.playerName, o.abilityName, o.rounds, o.of])).toEqual([
+      ['Eve', 'Paint Shells', 7, 10],
+      ['Alice', 'Recon Bolt', 2, 8],
+    ]);
+    expect(clearOptions(team, meta, 'Ascent', 'B', 10)).toEqual([]);
+  });
+});
+
 describe('clearOptions', () => {
   it('uses only clearing abilities and attack rounds for the player, agent and map', () => {
-    expect(clearOptions(fixture(), meta, 'Ascent', 10)).toEqual([
+    expect(clearOptions(fixture(), meta, 'Ascent', null, 10)).toEqual([
       { playerName: 'Bob', ability: 'nade', abilityName: 'Paint Shells', verb: 'destroys', rounds: 4, of: 5 },
       { playerName: 'Alice', ability: 'dart', abilityName: 'Recon Bolt', verb: 'reveals', rounds: 6, of: 8 },
       { playerName: 'Dan', ability: 'dart', abilityName: 'Recon Bolt', verb: 'reveals', rounds: 3, of: 4 },
@@ -62,27 +73,27 @@ describe('clearOptions', () => {
 
   it('sorts by rate with larger samples breaking ties and applies the limit', () => {
     const team = fixture();
-    const all = clearOptions(team, meta, 'Ascent', 10);
+    const all = clearOptions(team, meta, 'Ascent', null, 10);
     expect(all.map(({ playerName, ability }) => [playerName, ability])).toEqual([
       ['Bob', 'nade'], ['Alice', 'dart'], ['Dan', 'dart'], ['Alice', 'drone'],
     ]);
-    expect(clearOptions(team, meta, 'Ascent', 2)).toEqual(all.slice(0, 2));
-    expect(clearOptions(team, meta, 'Ascent')).toEqual(all.slice(0, 3));
-    expect(clearOptions(team, meta, 'Ascent', 0)).toEqual([]);
+    expect(clearOptions(team, meta, 'Ascent', null, 2)).toEqual(all.slice(0, 2));
+    expect(clearOptions(team, meta, 'Ascent', null)).toEqual(all.slice(0, 3));
+    expect(clearOptions(team, meta, 'Ascent', null, 0)).toEqual([]);
   });
 
   it('selects the requested map and returns nothing for an unknown map', () => {
     const team = fixture();
-    expect(clearOptions(team, meta, 'Bind')).toEqual([
+    expect(clearOptions(team, meta, 'Bind', null)).toEqual([
       { playerName: 'Alice', ability: 'dart', abilityName: 'Recon Bolt', verb: 'reveals', rounds: 4, of: 5 },
     ]);
-    expect(clearOptions(team, meta, 'Haven')).toEqual([]);
+    expect(clearOptions(team, meta, 'Haven', null)).toEqual([]);
   });
 
   it('caps used rounds at the matching agent-round denominator', () => {
     const team = fixture();
     team.abilityRounds.push([1, 0, 0, 3, 0, 3]);
-    expect(clearOptions(team, meta, 'Ascent', 10).find((option) => option.playerName === 'Dan'))
+    expect(clearOptions(team, meta, 'Ascent', null, 10).find((option) => option.playerName === 'Dan'))
       .toEqual({ playerName: 'Dan', ability: 'dart', abilityName: 'Recon Bolt', verb: 'reveals', rounds: 4, of: 4 });
   });
 });

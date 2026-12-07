@@ -93,7 +93,7 @@ export interface UtilityFinding {
 }
 
 export function utilityFindings(
-  team: TeamData, meta: Meta, f: Filters, opts?: { minRounds?: number; limit?: number },
+  team: TeamData, meta: Meta, f: Filters, opts?: { minRounds?: number; limit?: number; includeSpawns?: boolean },
 ): UtilityFinding[] {
   const scope = makeScope(team, f);
   const mapMeta = meta.maps[f.map];
@@ -115,7 +115,7 @@ export function utilityFindings(
     const ability = meta.abilities[abilityId];
     const location = mapMeta.callouts[callout];
     const person = team.players[player];
-    if (!location || !person) continue;
+    if (!location || !person || (opts?.includeSpawns !== true && location.name.endsWith(' Spawn'))) continue;
     const of = ability.agent === null ? 0 : agentRounds.get(JSON.stringify([player, ability.agent])) ?? 0;
     if (of < (opts?.minRounds ?? 8)) continue;
     const key = JSON.stringify([player, abilityIndex, callout]);

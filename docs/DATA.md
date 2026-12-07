@@ -35,6 +35,7 @@ Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
 | `cast` | event, map, side, player, ability, bucket, cell, casts | ability casts by the cast position cell (48 grid) |
 | `castRounds` | event, map, side, player, ability, bucket, callout, rounds | rounds with at least one cast from that callout in that bucket |
 | `castAny` | event, map, side, player, ability, callout, rounds | rounds with at least one cast from that callout at any time |
+| `castRegion` | event, map, side, player, ability, region, rounds | rounds with at least one cast from a callout in that super region (A, B, C, Mid, ...) |
 | `abilityRounds` | event, map, side, player, ability, rounds | rounds with at least one cast of the ability anywhere |
 | `aim` | map, side, ability, cell, du, dv, n | mean aim direction (unit vector in minimap space) of placeable and recon casts from a cell |
 | `pres` | event, map, side, bucket, cell, samples | whole-team position samples (at most 1 per player per second) on the 32 grid |
@@ -46,6 +47,7 @@ Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
 | `opPhase` | event, map, side, player, phase, callout, rounds | Operator rounds the player was seen in that callout during that phase |
 | `opPhaseAny` | event, map, side, player, phase, rounds | Operator rounds with any position sample of the player in that phase (the denominator for `opPhase`) |
 | `opPhaseAgg` | event, map, side, player, phase, rounds | Defense Operator rounds where the player was seen in a forward cell during that phase |
+| `opFwd` | event, map, side, player, phase, callout, rounds | Defense Operator rounds where the player was seen in a forward cell of that callout during that phase |
 | `opKills` | event, map, side, player, bucket, callout, kills | Operator kills by the killer's callout |
 | `opOpen` | event, map, side, player, openingKills | first kills of the round made with the Operator |
 | `firstKill` / `firstDeath` | event, map, side, player, callout, n | first kill / first death of the round by callout |
@@ -54,3 +56,11 @@ Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
 
 Denominators: for an ability, use the rounds the player spent on the ability's agent (`agentRounds` with
 `abilities[id].agent`). For an Operator finding, use `op` (rounds holding the Operator) or `opPhaseAny`.
+
+## Forward cells
+
+A cell of the 48 grid is **forward** for a defender when, across every team in the data, attackers make up at least
+35% (`aggressiveShare`) of the position samples in that cell during the first 20 s of a round, over at least 50
+samples (`forwardMinSamples`). Cells whose nearest callout is on the defender side (for example Defender Spawn) or is a bomb
+site (`A Site`, `B Site`, ...) never count as forward: standing on site is not an aggressive angle. The list is in
+`meta.maps[map].forward`.

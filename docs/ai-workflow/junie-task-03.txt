@@ -1,0 +1,113 @@
+Junie 26.11.4 (4231.3) (pid=527557): log file: ~/.junie/logs/log-2026-12-07_093245-pid-527557.log
+Authenticated successfully
+● Opened file
+docs/DATA.md
+The aggregate data format documentation was opened; no changes were made.
+● Opened file
+web/package.json
+The project’s web package configuration was opened; no changes were made.
+● Opened file
+docs/tasks/03-period-filter.md
+The task is to fix the latest-year filter so it uses match dates rather than event names, with focused tests and validation. The task instructions say to read the project guidelines first.
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened as the first step before tracing the affected paths and implementing the period filter.
+! Running: git status --short && git diff -- web/src/ui/App.tsx web/src/lib/period.ts web/src/lib/period.test.ts
+● Found "**/*.test.ts" in web/src/lib
+web/src/lib/counter.test.ts
+web/src/lib/query.test.ts
+web/src/lib/setup.test.ts
+● Found "latestYearEvents|latestYear|period" in web/src
+web/src/ui/App.tsx [36—40]
+web/src/ui/App.tsx [47—55]
+web/src/ui/App.tsx [67—71]
+web/src/ui/App.tsx [100—106]
+web/src/ui/App.tsx [121—125]
+...
+2 files more
+● Found "(interface|type) TeamData|matches:" in web/src
+web/src/lib/counter.test.ts [47—51]
+web/src/lib/query.test.ts [143—147]
+web/src/lib/setup.test.ts [45—49]
+web/src/lib/types.ts [83—87]
+web/src/lib/types.ts [114—118]
+● git status --short && git diff -- web/src/ui/App.tsx web/src/lib/period.ts web/src/lib/period.test.ts
+| ?? docs/tasks/03-period-filter.md
+The working tree shows one untracked task document and no reported changes to the specified files.
+● Opened file
+web/vite.config.ts
+The Vite configuration file was opened.
+● Opened file
+web/src/lib/types.ts
+The types file was opened for review.
+● Opened file
+web/src/lib/counter.test.ts
+The counter test file was opened for review.
+● Opened file
+web/src/ui/App.tsx [1 - 111]
+The application file was opened for review.
+● Edited files
+Created web/src/lib/period.ts
+Created web/src/lib/period.test.ts
+Added period-selection logic and regression tests covering unsorted match dates, events spanning years, event order, and teams with no matches.
+! Running: cd web && npm test -- src/lib/period.test.ts
+● cd web && npm test -- src/lib/period.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:33:26
+| Duration  127ms (transform 63%, tests 16%, import 15%, worker 5%)
+● Edited files
+Updated src/lib/period.test.ts
+The regression test fixture was updated to rename the event from “Champions 2025” to “Champions 2026,” including its match and expected result.
+! Running: npm test -- src/lib/period.test.ts
+● npm test -- src/lib/period.test.ts
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:33:37
+| Duration  125ms (transform 60%, tests 18%, import 16%, worker 5%)
+● Edited files
+Updated src/lib/period.ts
+Updated src/ui/App.tsx
+Updated period helpers to derive the latest year and year-specific events from match dates, and used the shared latest-year helper in the app.
+! Running: npm test
+! Running: npx tsc -p tsconfig.app.json --noEmit
+● npx tsc -p tsconfig.app.json --noEmit
+TypeScript type-checking completed successfully with no errors.
+● npm test
+| > burnboard-web@0.0.0 test
+| ...
+| Start at  09:33:56
+| Duration  142ms (transform 40%, import 30%, tests 21%, worker 9%)
+All tests passed: 4 test files and 30 tests completed successfully.
+! Running: outdir=$(mktemp -d "$PWD/.period-build.XXXXXX") && trap 'rm -rf -- "$outdir"' EXIT && npm run build -- --outDir "$outdir"
+● outdir=$(mktemp -d "$PWD/.period-build.XXXXXX") && trap 'rm -rf -- "$outdir"' EXIT && npm run build -- --outDir "$outdir"
+| > burnboard-web@0.0.0 build
+| ...
+| .period-build.yFKAb1/assets/index-IFWiSGCd.js   247.00 kB | gzip: 77.49 kB
+| ✓ built in 1.77s
+The production build completed successfully.
+! Running: git status --short && git diff --check && git diff -- web/src/ui/App.tsx && git diff --no-index -- /dev/null web/src/lib/period.ts; result=$?; if [ "$result" -gt 1 ]; then exit "$result"; fi
+● git status --short && git diff --check && git diff -- web/src/ui/App.tsx && git diff --no-index -- /dev/null web/src/lib/period.ts; result=$?; if [ "$result" -gt 1 ]; then exit "$result"; fi
+| M ../pipeline/aggregate.py
+| ...
+| ?? src/lib/period.ts
+| error: Could not access 'web/web/src/lib/period.ts'
+The working tree contains modified and untracked files. The diff check completed, but the command could not access the requested period utility path.
+! Running: git diff -- src/ui/App.tsx && git diff --check && git status --short
+● git diff -- src/ui/App.tsx && git diff --check && git status --short
+| diff --git a/web/src/ui/App.tsx b/web/src/ui/App.tsx
+| ...
+| ?? src/lib/period.test.ts
+| ?? src/lib/period.ts
+The diff check passed, and the working tree contains modified files and untracked additions.
+● TASK RESULT
+Fixed the latest-year filter to use match dates rather than event names.
+### Changes
+- Added date-based period helpers and updated the button label.
+- Added regression tests for unnamed years, spanning events, ordering, and empty matches.
+### Verification
+- All 30 tests, TypeScript check, and production build passed; `dist/` was untouched.
+# FILES
+Created src/lib/period.ts
+Created src/lib/period.test.ts
+Updated src/ui/App.tsx

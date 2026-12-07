@@ -92,6 +92,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .headline h1 em { font-style: normal; color: var(--accent); }
 .headline.empty h1 { font-size: 28px; }
 .hl-num { margin: 10px 0 0; font-size: 17px; color: var(--text-2); }
+.ci { color: var(--text-3); font-size: 15px; }
+.low { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fff4e5; color: #c26100; font-size: 12px; font-weight: 700; vertical-align: 2px; }
 .hl-num b { color: var(--accent); font-size: 20px; }
 
 .timing { display: flex; gap: 6px; align-items: flex-end; height: 74px; margin-top: 18px; }

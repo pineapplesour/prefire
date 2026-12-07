@@ -14,6 +14,8 @@ export interface MapMeta {
   callouts: Callout[];
   cellCallout: number[];
   attackerShare: (number | null)[];
+  /** Grid cells (meta.grid) that count as forward for a defender. */
+  forward?: number[];
   image: string;
 }
 
@@ -44,6 +46,7 @@ export interface Meta {
   grid: number;
   presenceGrid: number;
   aggressiveShare: number;
+  forwardMinSamples?: number;
   buckets: string[];
   opPhases: string[];
   teams: TeamSummary[];
@@ -74,6 +77,7 @@ export type PresRoundsRow = [event: number, map: number, side: Side, player: num
 export type OpRow = [event: number, map: number, side: Side, player: number, rounds: number];
 export type OpHoldersRow = [event: number, map: number, side: Side, holders: number, rounds: number];
 export type OpPresRow = [event: number, map: number, side: Side, player: number, bucket: number, cell: number, samples: number];
+export type CastRegionRow = [event: number, map: number, side: Side, player: number, ability: number, region: string, rounds: number];
 export type OpPhaseRow = [event: number, map: number, side: Side, player: number, phase: number, callout: number, rounds: number];
 export type OpPhaseAnyRow = [event: number, map: number, side: Side, player: number, phase: number, rounds: number];
 export type OpKillsRow = [event: number, map: number, side: Side, player: number, bucket: number, callout: number, kills: number];
@@ -97,6 +101,7 @@ export interface TeamData {
   cast: CastRow[];
   castRounds: CastRoundsRow[];
   castAny: CastAnyRow[];
+  castRegion?: CastRegionRow[];
   abilityRounds: AbilityRoundsRow[];
   aim: AimRow[];
   pres: PresRow[];
@@ -108,6 +113,8 @@ export interface TeamData {
   opPhase: OpPhaseRow[];
   opPhaseAny: OpPhaseAnyRow[];
   opPhaseAgg: OpPhaseAnyRow[];
+  /** Defense Operator rounds where the player was seen in a forward cell of that callout during that phase. */
+  opFwd?: OpPhaseRow[];
   opKills: OpKillsRow[];
   opOpen: OpOpenRow[];
   firstKill: FirstRow[];

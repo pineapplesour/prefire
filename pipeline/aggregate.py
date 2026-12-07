@@ -34,6 +34,7 @@ TB_EDGES = [0, 10, 20, 30, 40, 60]           # bucket 0 = buy phase (t < 0), the
 TB_LABELS = ["Buy phase", "0-10s", "10-20s", "20-30s", "30-40s", "40-60s", "60s+"]
 MIN_TEAM_GAMES = 3
 AGGRESSIVE_SHARE = 0.35                     # a defender cell is "forward" when attackers fill >= 35% of early samples there
+FORWARD_MIN_SAMPLES = 50                   # ... over at least this many early position samples (all teams)
 
 
 def tb(t: float) -> int:
@@ -155,8 +156,22 @@ def main() -> None:
 
     att_share = {}
     for name in maps:
-        att_share[name] = [(att_cell[name][c] / all_cell[name][c]) if all_cell[name][c] >= 8 else None
+        att_share[name] = [(att_cell[name][c] / all_cell[name][c]) if all_cell[name][c] >= FORWARD_MIN_SAMPLES else None
                            for c in range(GRID * GRID)]
+
+    # forward cells: attackers own them early, and they are not the defenders' own spawn or a bomb site
+    forward = {}
+    for name, mi in maps.items():
+        fw = set()
+        for c in range(GRID * GRID):
+            sh = att_share[name][c]
+            if sh is None or sh < AGGRESSIVE_SHARE:
+                continue
+            co = mi.callouts[mi.cell_callout[c]] if mi.cell_callout[c] is not None else None
+            if co and (co["super"] == "Defender Side" or co["name"].endswith(" Site")):
+                continue
+            fw.add(c)
+        forward[name] = fw
 
     # -------- pass 2: per-team aggregates
     T = defaultdict(lambda: {
@@ -164,8 +179,8 @@ def main() -> None:
         "playerRounds": Counter(), "agentRounds": Counter(),
         "cast": Counter(), "castRounds": Counter(), "aim": defaultdict(lambda: [0.0, 0.0, 0]),
         "pres": Counter(), "presRounds": Counter(),
-        "op": Counter(), "opPres": Counter(), "opPresRounds": Counter(), "castAny": Counter(), "abilityRounds": Counter(), "opPhase": Counter(), "opPhaseAny": Counter(),
-        "opPhaseAgg": Counter(), "opKills": Counter(), "opOpen": Counter(),
+        "op": Counter(), "opPres": Counter(), "opPresRounds": Counter(), "castAny": Counter(), "castRegion": Counter(), "abilityRounds": Counter(), "opPhase": Counter(), "opPhaseAny": Counter(),
+        "opPhaseAgg": Counter(), "opFwd": Counter(), "opKills": Counter(), "opOpen": Counter(),
         "opHolder": Counter(), "firstDeath": Counter(), "firstKill": Counter(), "plant": Counter(),
         "matches": [], "name": None, "events": Counter(), "lastDate": "",
     })
@@ -232,13 +247,16 @@ def main() -> None:
                     D["castAny"][k] += 1
                 for k in {k[:5] for k in seen_cast_any}:
                     D["abilityRounds"][k] += 1
+                for k in {k[:5] + (mi.callouts[k[5]]["super"],) for k in seen_cast_any}:
+                    D["castRegion"][k] += 1
                 # positions
                 seen_pres = set()
                 seen_op = set()
                 seen_phase = set()
                 seen_phase_any = set()
                 seen_phase_agg = set()
-                share = att_share[g["map"]]
+                seen_fwd = set()
+                fwd_cells = forward[g["map"]]
                 for pid, samples in r["pos"].items():
                     if pid not in mine:
                         continue
@@ -260,8 +278,9 @@ def main() -> None:
                                 ph = 0 if t < 20 else 1 if t < 40 else 2
                                 seen_phase.add((ev, g["map"], side, pid, ph, co))
                                 seen_phase_any.add((ev, g["map"], side, pid, ph))
-                                if side == "defender" and (share[cell] or 0) >= AGGRESSIVE_SHARE:
+                                if side == "defender" and cell in fwd_cells:
                                     seen_phase_agg.add((ev, g["map"], side, pid, ph))
+                                    seen_fwd.add((ev, g["map"], side, pid, ph, co))
                 for k in seen_pres:
                     D["presRounds"][k] += 1
                 for k in seen_op:
@@ -272,6 +291,8 @@ def main() -> None:
                     D["opPhaseAny"][k] += 1
                 for k in seen_phase_agg:
                     D["opPhaseAgg"][k] += 1
+                for k in seen_fwd:
+                    D["opFwd"][k] += 1
                 # kills
                 first = True
                 for k in sorted(r["kills"], key=lambda k: k[0]):
@@ -302,6 +323,15 @@ def main() -> None:
     (OUT / "teams").mkdir(exist_ok=True)
     teams_meta = []
     abilities_used: set[str] = set()
+    # GRID marks sister teams of one org as "Name (1)" / "Name (2)"; show "Name" and "Name GC" instead
+    display = {}
+    for D in T.values():
+        raw = D["name"] or ""
+        base = re.sub(r" \(\d\)$", "", raw)
+        if base != raw and any(circuit(e).startswith("GC") for e in D["events"]) and "GC" not in base.split():
+            base += " GC"
+        display[raw] = base
+    clean = lambda n: display.get(n, re.sub(r" \(\d\)$", "", n or ""))
     for team_id, D in T.items():
         n_games = sum(D["games"].values())
         if n_games < MIN_TEAM_GAMES:
@@ -320,7 +350,7 @@ def main() -> None:
         def K(ev, m, side):
             return [eidx[ev], midx[m], sidx[side]]
         out = {
-            "id": team_id, "name": D["name"], "lastDate": D["lastDate"], "events": events, "maps": maps_used,
+            "id": team_id, "name": clean(D["name"]), "lastDate": D["lastDate"], "events": events, "maps": maps_used,
             "players": [{"id": pid, "name": p["name"], "agents": dict(p["agents"].most_common())} for pid, p in players],
             "abilities": abil,
             "cols": {
@@ -338,10 +368,12 @@ def main() -> None:
                 "opPres": ["event", "map", "side", "player", "bucket", "cell", "samples"],
                 "opPresRounds": ["event", "map", "side", "player", "bucket", "callout", "rounds"],
                 "castAny": ["event", "map", "side", "player", "ability", "callout", "rounds"],
+                "castRegion": ["event", "map", "side", "player", "ability", "region", "rounds"],
                 "abilityRounds": ["event", "map", "side", "player", "ability", "rounds"],
                 "opPhase": ["event", "map", "side", "player", "phase", "callout", "rounds"],
                 "opPhaseAny": ["event", "map", "side", "player", "phase", "rounds"],
                 "opPhaseAgg": ["event", "map", "side", "player", "phase", "rounds"],
+                "opFwd": ["event", "map", "side", "player", "phase", "callout", "rounds"],
                 "opKills": ["event", "map", "side", "player", "bucket", "callout", "kills"],
                 "opOpen": ["event", "map", "side", "player", "openingKills"],
                 "firstKill": ["event", "map", "side", "player", "callout", "n"],
@@ -366,26 +398,28 @@ def main() -> None:
             "opPresRounds": [K(e, m, s) + [pidx[p], b, co, n] for (e, m, s, p, b, co), n in D["opPresRounds"].items()],
             "abilityRounds": [K(e, m, s) + [pidx[p], aidx[a], n] for (e, m, s, p, a), n in D["abilityRounds"].items()],
             "castAny": [K(e, m, s) + [pidx[p], aidx[a], co, n] for (e, m, s, p, a, co), n in D["castAny"].items()],
+            "castRegion": [K(e, m, s) + [pidx[p], aidx[a], rg, n] for (e, m, s, p, a, rg), n in D["castRegion"].items()],
             "opPhase": [K(e, m, s) + [pidx[p], ph, co, n] for (e, m, s, p, ph, co), n in D["opPhase"].items()],
             "opPhaseAny": [K(e, m, s) + [pidx[p], ph, n] for (e, m, s, p, ph), n in D["opPhaseAny"].items()],
             "opPhaseAgg": [K(e, m, s) + [pidx[p], ph, n] for (e, m, s, p, ph), n in D["opPhaseAgg"].items()],
+            "opFwd": [K(e, m, s) + [pidx[p], ph, co, n] for (e, m, s, p, ph, co), n in D["opFwd"].items()],
             "opKills": [K(e, m, s) + [pidx[p], b, co, n] for (e, m, s, p, b, co), n in D["opKills"].items()],
             "opOpen": [K(e, m, s) + [pidx[p], n] for (e, m, s, p), n in D["opOpen"].items()],
             "firstKill": [K(e, m, s) + [pidx[p], co, n] for (e, m, s, p, co), n in D["firstKill"].items()],
             "firstDeath": [K(e, m, s) + [pidx[p], co, n] for (e, m, s, p, co), n in D["firstDeath"].items()],
             "plant": [[eidx[e], midx[m], site, b, n] for (e, m, site, b), n in D["plant"].items()],
-            "matches": sorted(D["matches"], reverse=True),
+            "matches": sorted(([*m[:3], clean(m[3]), *m[4:]] for m in D["matches"]), reverse=True),
         }
         (OUT / "teams" / f"{team_id}.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-        teams_meta.append({"id": team_id, "name": D["name"], "games": n_games, "lastDate": D["lastDate"],
+        teams_meta.append({"id": team_id, "name": clean(D["name"]), "games": n_games, "lastDate": D["lastDate"],
                            "circuits": sorted({circuit(e) for e in events}), "events": events, "maps": maps_used})
     maps_meta = {}
     for name, mi in maps.items():
         share = []
         for c in range(GRID * GRID):
             tot = all_cell[name][c]
-            share.append(round(att_cell[name][c] / tot, 2) if tot >= 8 else None)
-        maps_meta[name] = {"callouts": mi.callouts, "cellCallout": mi.cell_callout, "attackerShare": share,
+            share.append(round(att_cell[name][c] / tot, 2) if tot >= FORWARD_MIN_SAMPLES else None)
+        maps_meta[name] = {"callouts": mi.callouts, "cellCallout": mi.cell_callout, "attackerShare": share, "forward": sorted(forward[name]),
                            "image": f"maps/{name}.png"}
     meta = {
         "built": datetime.now().strftime("%Y-%m-%d"),
@@ -393,7 +427,7 @@ def main() -> None:
         "games": summary["games"],
         "rounds": summary["rounds"],
         "dateRange": [min(summary["dates"]), max(summary["dates"])],
-        "grid": GRID, "presenceGrid": PGRID, "aggressiveShare": AGGRESSIVE_SHARE, "opPhases": ["0-20s", "20-40s", "40s+"], "buckets": TB_LABELS,
+        "grid": GRID, "presenceGrid": PGRID, "aggressiveShare": AGGRESSIVE_SHARE, "forwardMinSamples": FORWARD_MIN_SAMPLES, "opPhases": ["0-20s", "20-40s", "40s+"], "buckets": TB_LABELS,
         "teams": sorted(teams_meta, key=lambda t: (t["circuits"][0], t["name"])),
         "maps": maps_meta,
         "abilities": {a: {**ability_names.get(a, {"name": a.replace("-", " ").title(), "agent": None, "slot": None}),
