@@ -16,8 +16,8 @@
 | `maps[name]` | `{callouts[], cellCallout[], attackerShare[], image}` |
 | `maps[name].callouts[]` | `{name, super, u, v}`; `super` is the site letter or "Mid", "Attacker Side", "Defender Side" |
 | `maps[name].cellCallout[]` | For each cell of the 48 grid, the index of the nearest callout |
-| `maps[name].attackerShare[]` | For each cell of the 48 grid, the share of all player position samples in the first 20 s that belong to attackers, or `null` when there are fewer than 8 samples. A defender standing in a cell with a share of `aggressiveShare` or more is somewhere attackers normally occupy early: a forward position. |
-| `abilities[id]` | `{name, agent, slot, category, clears}`. `category` is one of `placeable, recon, smoke, stall, flash, other`. `clears` is a verb when the ability can find or destroy placed utility ("reveals", "destroys" ...), else null. |
+| `maps[name].attackerShare[]` | For each cell of the 48 grid, the share of all player position samples in the first 20 s that belong to attackers, or `null` when there are fewer than 8 samples (that cut only keeps the array small). The forward rule is stricter: a cell is forward only with a share of `aggressiveShare` or more over at least `forwardMinSamples` (50) samples, and never on the defender side or a site; `maps[name].forward` lists those cells. |
+| `abilities[id]` | `{name, agent, slot, category, clears}`. `category` is one of `placeable, recon, smoke, stall, flash, other`. `clears` is a verb when the ability can find or destroy placed utility (`destroys`, `spots` or `suppresses`), else null. |
 | `agents[id]` | Display name |
 
 ## `teams/<id>.json`

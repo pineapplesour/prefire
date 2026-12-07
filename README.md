@@ -5,7 +5,7 @@
 Built for the Cloud9 x JetBrains "Sky's The Limit" 2026 hackathon, **Category 1: Tactical Scouting, Utility Placement & Operator Profiler**.
 
 - Live demo: https://prefire-c9.pages.dev
-- Demo video (under 3 minutes): see the Devpost page
+- Demo video (2:18): https://youtu.be/5bFuXPdlcVs
 - How it was built with Junie: [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md)
 
 ![Prefire, Sentinels on Lotus defense](docs/screens/desktop-utility.png)

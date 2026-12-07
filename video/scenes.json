@@ -1,0 +1,42 @@
+[
+ {
+  "id": "title",
+  "say": "Before every match, someone scrubs hours of VOD to find where the opponent sets up utility and what their Operator player does. Prefire answers that from GRID match data in one screen."
+ },
+ {
+  "id": "utility",
+  "say": "Pick an opponent, a map and a side. Prefire leads with one sentence. Zellsis uses Razorvine from C Site in 66 of 137 defense rounds, and somewhere on the C side in 104 of 137. The interval says how sure we can be. The pin shows where, the arrows show where they aim, and the bars show it happens in the buy phase."
+ },
+ {
+  "id": "findings",
+  "say": "Every finding has its own spot and count. Placeables come first, then recon, smokes, stall and flashes. Buy-phase casts from spawn are hidden, so the list is about setups you will actually walk into."
+ },
+ {
+  "id": "answer",
+  "say": "Then the answer for Cloud9. Razorvine is not on Prefire's list of utility that damage destroys, so it only offers ways to see it, counted when Cloud9 cast them on the C side: Xeppaa's Stealth Drone, 19 of 64 attack rounds on Tejo. Send the drone first, then time the entry."
+ },
+ {
+  "id": "operator",
+  "say": "The Operator profiler. G2's JAWGEMO on Lotus: forward in 11 of 28 Operator rounds in the first 20 seconds, but only 4 of 26 after that. The Fwd pin marks C Main, his most common forward spot, and Prefire says it rests on only 5 rounds, so check it on VOD. The Operator rarely changes hands, and JonahP buys the Odin instead. Forward means a spot attackers usually own early, learned from every team in the data, never a site or spawn."
+ },
+ {
+  "id": "clock",
+  "say": "The round clock moves everything through the round. Press play and watch where the team stands from the buy phase to the post-plant."
+ },
+ {
+  "id": "evidence",
+  "say": "Every number shows its sample: maps, rounds, events, and the matches behind it. Pick Cloud9 itself to self-scout what opponents can read about us."
+ },
+ {
+  "id": "mobile",
+  "say": "It works on a phone too, with no login."
+ },
+ {
+  "id": "junie",
+  "say": "Built with Junie: from six written specs, Junie wrote the query library, a bug fix and 50 of the 55 tests. I reviewed every diff and checked the numbers against the raw counts. The GRID data stays out of the public repo; only aggregate counts are served."
+ },
+ {
+  "id": "close",
+  "say": "Prefire. Scout the setup before you walk into it."
+ }
+]
