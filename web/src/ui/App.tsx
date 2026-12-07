@@ -17,7 +17,7 @@ import type { Category, Filters, Meta, Side, TeamData } from '../lib/types';
 import { MapView, type Arrow, type Pin } from './MapView';
 import { Clock } from './Clock';
 import { TeamPicker } from './TeamPicker';
-import { pct, sideWord } from './format';
+import { plural, pct, sideWord } from './format';
 
 type Lens = 'utility' | 'operator' | 'setup';
 const US_DEFAULT = '79'; // Cloud9 (VCT Americas)
@@ -345,7 +345,7 @@ function LensMap(props: {
       const pins: Pin[] = op
         ? op.phases.flatMap((ph) => ph.top.slice(0, 1).map((t) => ({ u: mapMeta.callouts[t.callout].u, v: mapMeta.callouts[t.callout].v, label: ph.label.replace('s', ''), strong: true })))
         : [];
-      return { heat, grid: meta.grid, pins: dedupePins(pins), arrows: [], caption, hl: null };
+      return { heat, grid: meta.grid, pins, arrows: [], caption, hl: null };
     }
     const b = bucket ?? 2;
     const heat = presenceHeat(team, meta, filters, b);
@@ -365,16 +365,6 @@ function LensMap(props: {
       caption={model.caption}
     />
   );
-}
-
-function dedupePins(pins: Pin[]): Pin[] {
-  const seen = new Map<string, Pin>();
-  for (const p of pins) {
-    const k = `${p.u}|${p.v}`;
-    const prev = seen.get(k);
-    seen.set(k, prev ? { ...prev, label: `${prev.label}+` } : p);
-  }
-  return [...seen.values()];
 }
 
 function UtilityPanel(props: {
@@ -483,11 +473,10 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
           <p className="hl-kicker">
             {sideWord(filters.side, true)} · {cap(filters.map)} · Operator
           </p>
-          <h1>
-            {op.playerName} holds the <em>Operator</em> in {pct(op.opRounds, op.rounds)} of rounds
-          </h1>
+          <OpHeadline op={op} side={filters.side} />
           <p className="hl-num">
-            {op.opRounds} of {op.rounds} {sideWord(filters.side)} rounds · {op.kills} Operator kills, {op.openingKills} of them opening kills
+            Holds the Operator in {op.opRounds} of {op.rounds} {sideWord(filters.side)} rounds ({pct(op.opRounds, op.rounds)}) ·{' '}
+            {plural(op.kills, 'Operator kill')}, {op.openingKills} of them opening kills
           </p>
           <div className="phases">
             {op.phases.map((ph) => (
@@ -537,20 +526,46 @@ function OperatorPanel(props: { meta: Meta; team: TeamData; filters: Filters; pi
         <div className="kvbox">
           <div className="kv">
             <span>No Operator</span>
-            <b>{holders.none} rounds</b>
+            <b>{plural(holders.none, 'round')}</b>
           </div>
           <div className="kv">
             <span>One Operator</span>
-            <b>{holders.one} rounds</b>
+            <b>{plural(holders.one, 'round')}</b>
           </div>
           <div className="kv">
             <span>Two or more</span>
-            <b>{holders.twoPlus} rounds</b>
+            <b>{plural(holders.twoPlus, 'round')}</b>
           </div>
         </div>
       )}
       {op && filters.side === 1 && <OpCounter op={op} />}
     </>
+  );
+}
+
+/** Lead with the timing contrast when the data supports it; otherwise with how often they hold the Operator. */
+function OpHeadline({ op, side }: { op: OpPlayer; side: number }) {
+  const [early, mid] = op.phases;
+  if (side === 1 && early && mid && early.rounds >= 8 && mid.rounds >= 5) {
+    const er = early.forward / early.rounds;
+    const mr = mid.forward / mid.rounds;
+    if (er >= 0.4 && er - mr >= 0.2)
+      return (
+        <h1>
+          {op.playerName} takes a <em>forward Operator</em> angle in {pct(early.forward, early.rounds)} of rounds at 0-20s, {pct(mid.forward, mid.rounds)} at 20-40s
+        </h1>
+      );
+    if (er <= 0.2)
+      return (
+        <h1>
+          {op.playerName} plays the <em>Operator</em> back early: forward in only {pct(early.forward, early.rounds)} of rounds at 0-20s
+        </h1>
+      );
+  }
+  return (
+    <h1>
+      {op.playerName} holds the <em>Operator</em> in {pct(op.opRounds, op.rounds)} of rounds
+    </h1>
   );
 }
 

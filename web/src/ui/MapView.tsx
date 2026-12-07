@@ -48,10 +48,10 @@ export function MapView({ mapName, map, heat, grid, pins, arrows = [], highlight
   const placed: Pin[] = [];
   for (const p of pins) {
     let { u, v } = p;
-    for (let k = 0; k < 8 && placed.some((q) => Math.hypot(q.u - u, q.v - v) < 0.035); k++) {
+    for (let k = 0; k < 8 && placed.some((q) => Math.hypot(q.u - u, q.v - v) < 0.05); k++) {
       const a = (k * Math.PI) / 4 + Math.PI / 4;
-      u = p.u + Math.cos(a) * 0.04;
-      v = p.v + Math.sin(a) * 0.04;
+      u = p.u + Math.cos(a) * 0.055;
+      v = p.v + Math.sin(a) * 0.055;
     }
     placed.push({ ...p, u, v });
   }
@@ -85,7 +85,7 @@ export function MapView({ mapName, map, heat, grid, pins, arrows = [], highlight
         </defs>
         {pins.map((p, i) => (
           <g key={`p${i}`} transform={`translate(${p.u * 1000} ${p.v * 1000})`} className={p.strong ? 'pin pin-on' : 'pin'}>
-            <circle r={p.strong ? 22 : 17} />
+            <circle r={Math.max(p.strong ? 22 : 17, 6 + p.label.length * 6.5)} />
             <text dy="6">{p.label}</text>
           </g>
         ))}
