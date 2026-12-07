@@ -1,0 +1,55 @@
+# Aggregate data format
+
+`pipeline/aggregate.py` writes two kinds of files to `web/public/data/`. Both contain only counts.
+
+## `meta.json`
+
+| Key | Meaning |
+|---|---|
+| `games`, `rounds`, `dateRange` | Coverage of the whole build |
+| `grid` | Cells per axis for utility and operator grids (48). Cell index = `row * grid + col`, row = `floor(v * grid)`, col = `floor(u * grid)` where `(u, v)` are minimap coordinates in `[0, 1)` (u to the right, v down). |
+| `presenceGrid` | Cells per axis for whole-team presence heat (32), same indexing |
+| `buckets` | Labels of time buckets: index 0 = buy phase (before barriers drop), then 0-10s, 10-20s, 20-30s, 30-40s, 40-60s, 60s+ after barriers drop |
+| `opPhases` | Labels for operator phases 0-20s, 20-40s, 40s+ |
+| `aggressiveShare` | Threshold used for "forward" operator positions (see `attackerShare`) |
+| `teams[]` | `{id, name, games, lastDate, circuits[], events[], maps[]}` for every team with at least 3 maps |
+| `maps[name]` | `{callouts[], cellCallout[], attackerShare[], image}` |
+| `maps[name].callouts[]` | `{name, super, u, v}`; `super` is the site letter or "Mid", "Attacker Side", "Defender Side" |
+| `maps[name].cellCallout[]` | For each cell of the 48 grid, the index of the nearest callout |
+| `maps[name].attackerShare[]` | For each cell of the 48 grid, the share of all player position samples in the first 20 s that belong to attackers, or `null` when there are fewer than 8 samples. A defender standing in a cell with a share of `aggressiveShare` or more is somewhere attackers normally occupy early: a forward position. |
+| `abilities[id]` | `{name, agent, slot, category, clears}`. `category` is one of `placeable, recon, smoke, stall, flash, other`. `clears` is a verb when the ability can find or destroy placed utility ("reveals", "destroys" ...), else null. |
+| `agents[id]` | Display name |
+
+## `teams/<id>.json`
+
+Header: `id, name, lastDate, events[], maps[], players[], abilities[]`.
+`players[i] = {id, name, agents: {agentId: rounds}}`. Table rows refer to `events`, `maps`, `players` and
+`abilities` by index. `side` is `0 = attacker, 1 = defender`. `cols` repeats the column names of every table.
+
+| Table | Columns | One row counts |
+|---|---|---|
+| `rounds` | event, map, side, rounds, won | rounds played and won |
+| `games` | event, map, games | maps played |
+| `playerRounds` | event, map, side, player, rounds | rounds the player played |
+| `agentRounds` | event, map, side, player, agent, rounds | rounds the player played on that agent (agent is an id string) |
+| `cast` | event, map, side, player, ability, bucket, cell, casts | ability casts by the cast position cell (48 grid) |
+| `castRounds` | event, map, side, player, ability, bucket, callout, rounds | rounds with at least one cast from that callout in that bucket |
+| `castAny` | event, map, side, player, ability, callout, rounds | rounds with at least one cast from that callout at any time |
+| `aim` | map, side, ability, cell, du, dv, n | mean aim direction (unit vector in minimap space) of placeable and recon casts from a cell |
+| `pres` | event, map, side, bucket, cell, samples | whole-team position samples (at most 1 per player per second) on the 32 grid |
+| `presRounds` | event, map, side, player, bucket, callout, rounds | rounds the player was seen in that callout during that bucket |
+| `op` | event, map, side, player, rounds | rounds the player held an Operator when barriers dropped |
+| `opHolders` | event, map, side, holders, rounds | rounds by number of Operators the team bought (0, 1, 2 ...) |
+| `opPres` | event, map, side, player, bucket, cell, samples | position samples of the player in rounds they held the Operator (48 grid) |
+| `opPresRounds` | event, map, side, player, bucket, callout, rounds | Operator rounds the player was seen in that callout during that bucket |
+| `opPhase` | event, map, side, player, phase, callout, rounds | Operator rounds the player was seen in that callout during that phase |
+| `opPhaseAny` | event, map, side, player, phase, rounds | Operator rounds with any position sample of the player in that phase (the denominator for `opPhase`) |
+| `opPhaseAgg` | event, map, side, player, phase, rounds | Defense Operator rounds where the player was seen in a forward cell during that phase |
+| `opKills` | event, map, side, player, bucket, callout, kills | Operator kills by the killer's callout |
+| `opOpen` | event, map, side, player, openingKills | first kills of the round made with the Operator |
+| `firstKill` / `firstDeath` | event, map, side, player, callout, n | first kill / first death of the round by callout |
+| `plant` | event, map, site, bucket, n | plants by site letter and time bucket |
+| `matches` | date, event, map, opponent, roundsWon, roundsLost | the maps behind the numbers (evidence list) |
+
+Denominators: for an ability, use the rounds the player spent on the ability's agent (`agentRounds` with
+`abilities[id].agent`). For an Operator finding, use `op` (rounds holding the Operator) or `opPhaseAny`.
