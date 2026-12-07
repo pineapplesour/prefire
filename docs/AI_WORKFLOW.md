@@ -13,6 +13,7 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 | Period filter bug fix + regression tests | **Junie, Task 03** | A reviewer found the bug; the fix was well defined. |
 | Spawn filter, 95% interval helpers + tests | **Junie, Task 04** | Small pure functions with clear numeric expectations. |
 | Region-level share of a setup + tests | **Junie, Task 05** | A new question over existing tables (`castRegion`, `castAny`). |
+| Python pipeline unit tests | **Junie, Task 06** | The rules (buckets, names, forward cells, catalogue) were written down; tests use synthetic inputs, never GRID data. |
 | Forward-angle definition, anti-strat catalogue | Me | Game knowledge: which abilities really destroy a trap, what counts as an aggressive Operator angle. |
 | UI components and visual design | Me, checked with screenshots | Design needed many look-and-adjust loops at 1440 px and 390 px. |
 
@@ -35,7 +36,9 @@ This is the "AI workflow" story for the bonus prize. It is short on purpose: wha
 
 **Task 05 - region share.** A second review pointed out that one setup often appears under two neighbouring callouts (C Site in some rounds, C Bend in others), which understates how predictable it is. Task 05 asked for `regionShare`; Junie wrote it with six tests in one run. On Sentinels' Lotus defense it lifts Zellsis' Razorvine from 66 of 137 rounds at one callout to 104 of 137 anywhere on the C side.
 
-Totals: 42 of the 46 tests in `web/src/lib` were written by Junie; I wrote 4 (the region-aware anti-strat test and the forward-spot tests).
+**Task 06 - pipeline tests.** The third review asked for tests on the Python side. Junie pulled the team-name clean-up and the forward-cell rule out of `aggregate.py` into small functions, wrote 8 standard-library `unittest` tests on synthetic inputs, and confirmed on its own that the regenerated `meta.json` was byte-for-byte identical to the previous one. It also noticed that I had unrelated edits open in the web code and left them alone.
+
+Totals: 50 of the 55 tests were written by Junie (42 of 47 in `web/src/lib`, all 8 in `pipeline/tests`); I wrote 5 (the region-aware anti-strat test, the verb-filter test and the forward-spot tests).
 
 **What I changed by hand after the same review.** The first "forward" rule counted one position sample in a forward cell. Position samples arrive only about every 3 s, so I required two, which filters out a single teleport or pass-through. G2's JAWGEMO on Lotus went from 14 of 28 to 11 of 28 forward rounds at 0-20 s (and 4 of 26 at 20-40 s). The headline example in this write-up got weaker, and more honest.
 

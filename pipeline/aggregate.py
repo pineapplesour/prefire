@@ -63,6 +63,25 @@ def circuit(event: str) -> str:
     return event.split(" - ")[0]
 
 
+def display_name(raw: str, events: list[str]) -> str:
+    base = re.sub(r" \(\d\)$", "", raw)
+    if base != raw and any(circuit(e).startswith("GC") for e in events) and "GC" not in base.split():
+        base += " GC"
+    return base
+
+
+def forward_cells(att_share: list[float | None], cell_callout: list[int | None], callouts: list[dict]) -> set[int]:
+    fw = set()
+    for c, sh in enumerate(att_share):
+        if sh is None or sh < AGGRESSIVE_SHARE:
+            continue
+        co = callouts[cell_callout[c]] if cell_callout[c] is not None else None
+        if co and (co["super"] == "Defender Side" or co["name"].endswith(" Site")):
+            continue
+        fw.add(c)
+    return fw
+
+
 class MapInfo:
     def __init__(self, m: dict):
         self.name = m["displayName"].lower()
@@ -164,16 +183,7 @@ def main() -> None:
     # forward cells: attackers own them early, and they are not the defenders' own spawn or a bomb site
     forward = {}
     for name, mi in maps.items():
-        fw = set()
-        for c in range(GRID * GRID):
-            sh = att_share[name][c]
-            if sh is None or sh < AGGRESSIVE_SHARE:
-                continue
-            co = mi.callouts[mi.cell_callout[c]] if mi.cell_callout[c] is not None else None
-            if co and (co["super"] == "Defender Side" or co["name"].endswith(" Site")):
-                continue
-            fw.add(c)
-        forward[name] = fw
+        forward[name] = forward_cells(att_share[name], mi.cell_callout, mi.callouts)
 
     # -------- pass 2: per-team aggregates
     T = defaultdict(lambda: {
@@ -340,10 +350,7 @@ def main() -> None:
     display = {}
     for D in T.values():
         raw = D["name"] or ""
-        base = re.sub(r" \(\d\)$", "", raw)
-        if base != raw and any(circuit(e).startswith("GC") for e in D["events"]) and "GC" not in base.split():
-            base += " GC"
-        display[raw] = base
+        display[raw] = display_name(raw, list(D["events"]))
     clean = lambda n: display.get(n, re.sub(r" \(\d\)$", "", n or ""))
     for team_id, D in T.items():
         n_games = sum(D["games"].values())

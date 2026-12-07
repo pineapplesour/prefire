@@ -129,6 +129,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .kv { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 15px; }
 .kv span { color: var(--text-3); flex: none; }
 .kv b { text-align: right; font-weight: 600; }
+.ev-label { margin: 10px 0 0; font-size: 13px; color: var(--text-3); }
+.ev-chips { margin: 6px 0 4px; }
 .link { margin-top: 8px; padding: 6px 0; font-size: 15px; font-weight: 600; color: var(--accent); }
 .matches { list-style: none; margin: 6px 0 0; padding: 0; max-height: 220px; overflow: auto; font-size: 14px; }
 .matches li { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; padding: 6px 0; color: var(--text-2); }

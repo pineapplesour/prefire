@@ -59,6 +59,11 @@ describe('clearOptions by region', () => {
     ]);
     expect(clearOptions(team, meta, 'Ascent', 'B', 10)).toEqual([]);
   });
+  it('filters verbs before limiting, so a spotter is not cut off by destroyers', () => {
+    const team = { ...fixture(), castRegion: [[0, 0, 0, 4, 2, 'C', 9], [0, 0, 0, 0, 1, 'C', 1]] } as TeamData;
+    expect(clearOptions(team, meta, 'Ascent', 'C', 1).map((o) => o.abilityName)).toEqual(['Paint Shells']);
+    expect(clearOptions(team, meta, 'Ascent', 'C', 1, (v) => v !== 'destroys').map((o) => o.abilityName)).toEqual(['Owl Drone']);
+  });
 });
 
 describe('clearOptions', () => {

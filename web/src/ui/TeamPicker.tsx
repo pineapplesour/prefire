@@ -64,7 +64,7 @@ export function TeamPicker({ meta, ours, current, onPick, onClose }: Props) {
               {ours.map((t) => (
                 <button key={t.id} className={current === t.id ? 'row on' : 'row'} onClick={() => onPick(t.id)}>
                   <b>{t.name}</b>
-                  <span>Self-scout: what opponents can read about you · data to {t.lastDate}</span>
+                  <span>Self-scout: what opponents could read from your matches up to {t.lastDate}</span>
                 </button>
               ))}
               <p className="sheet-label">Recent opponents</p>

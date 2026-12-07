@@ -14,8 +14,12 @@ export interface ClearOption {
 /**
  * Cloud9's own utility that can destroy, spot or suppress a setup in `region` of `mapName`, attack side.
  * Ranked by how reliably Cloud9 already casts it there. Pass `region = null` to count casts anywhere on the map.
+ * `allow` filters by verb before ranking and limiting (for example drop "destroys" against utility that cannot be destroyed).
  */
-export function clearOptions(us: TeamData, meta: Meta, mapName: string, region: string | null, limit = 3): ClearOption[] {
+export function clearOptions(
+  us: TeamData, meta: Meta, mapName: string, region: string | null, limit = 3,
+  allow: (verb: string) => boolean = () => true,
+): ClearOption[] {
   const mi = us.maps.indexOf(mapName);
   if (mi < 0) return [];
   const used = new Map<string, number>();
@@ -23,7 +27,8 @@ export function clearOptions(us: TeamData, meta: Meta, mapName: string, region: 
   for (const [, m, side, p, a, rg, n] of rows) {
     if (m !== mi || side !== 0) continue;
     const id = us.abilities[a];
-    if (!meta.abilities[id]?.clears) continue;
+    const verb = meta.abilities[id]?.clears;
+    if (!verb || !allow(verb)) continue;
     if (region !== null && rg !== region) continue;
     const key = `${p}|${id}`;
     used.set(key, (used.get(key) ?? 0) + n);

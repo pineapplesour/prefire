@@ -102,7 +102,11 @@ export function App() {
     loadTeam(teamId).then(setTeam, (e: Error) => setError(e.message));
   }, [teamId]);
 
-  const events = useMemo(() => (team ? (period === 'recent' ? latestYearEvents(team) : team.events) : []), [team, period]);
+  const periodEvents = useMemo(() => (team ? (period === 'recent' ? latestYearEvents(team) : team.events) : []), [team, period]);
+  // events a coach switched off (a rough patch filter: events are a few weeks long)
+  const [offEvents, setOffEvents] = useState<string[]>([]);
+  useEffect(() => setOffEvents([]), [team, period]);
+  const events = useMemo(() => periodEvents.filter((e) => !offEvents.includes(e)), [periodEvents, offEvents]);
 
   // maps ordered by games in the period
   const mapsRanked = useMemo(() => {
@@ -261,9 +265,23 @@ export function App() {
                 {played.won} of {played.rounds} ({pct(played.won, played.rounds)})
               </b>
             </div>
-            <div className="kv">
-              <span>Events</span>
-              <b>{events.length === team.events.length ? 'All events' : events.join(', ')}</b>
+            <p className="ev-label">Events in this view (tap to leave one out)</p>
+            <div className="chips small ev-chips">
+              {periodEvents.map((e) => {
+                const on = !offEvents.includes(e);
+                return (
+                  <button
+                    key={e}
+                    className={on ? 'chip on' : 'chip'}
+                    aria-pressed={on}
+                    onClick={() =>
+                      setOffEvents((o) => (o.includes(e) ? o.filter((x) => x !== e) : events.length > 1 ? [...o, e] : o))
+                    }
+                  >
+                    {e.replace('VALORANT Champions Tour', 'VCT').replace('Game Changers', 'GC')}
+                  </button>
+                );
+              })}
             </div>
             <button className="link" onClick={() => setShowMatches((v) => !v)}>
               {showMatches ? 'Hide the maps behind these numbers' : 'Show the maps behind these numbers'}
@@ -399,7 +417,7 @@ function UtilityPanel(props: {
   const clears = useMemo(
     () =>
       us && filters.side === 1 && us.id !== team.id && top
-        ? clearOptions(us, meta, filters.map, region).filter((c) => c.verb !== 'destroys' || DESTROYABLE.has(top.ability))
+        ? clearOptions(us, meta, filters.map, region, 3, (verb) => verb !== 'destroys' || DESTROYABLE.has(top.ability))
         : [],
     [us, team.id, meta, filters, region, top],
   );
@@ -465,7 +483,7 @@ function UtilityPanel(props: {
           <p className="counter-title">How {us?.name ?? 'Cloud9'} can answer</p>
           <p>
             Expect {top.abilityName} around <b>{top.calloutName}</b> before you walk in.
-            {!DESTROYABLE.has(top.ability) && ' It cannot simply be shot or blown up, so plan to see it and time your entry around it.'}
+            {!DESTROYABLE.has(top.ability) && ' It is not on our list of utility that damage destroys, so the answers below are ways to see or suppress it before you commit.'}
             {clears.length > 0
               ? ` Utility ${us?.name ?? 'Cloud9'} already casts on the ${region} side on attack here that can deal with it:`
               : ` ${us?.name ?? 'Cloud9'} has no logged utility on the ${region ?? 'same'} side of this map that ${DESTROYABLE.has(top.ability) ? 'destroys, spots or suppresses' : 'spots or suppresses'} it.`}
@@ -474,7 +492,7 @@ function UtilityPanel(props: {
             <ul>
               {clears.map((c) => (
                 <li key={c.playerName + c.ability}>
-                  <b>{c.playerName}</b> · {c.abilityName} ({c.verb} it) · cast in {region} in {c.rounds} of {c.of} attack rounds on {agentName(meta, meta.abilities[c.ability]?.agent ?? null)}
+                  <b>{c.playerName}</b> · {c.abilityName} ({c.verb} it) · cast on the {region} side in {c.rounds} of {c.of} attack rounds on {agentName(meta, meta.abilities[c.ability]?.agent ?? null)}
                 </li>
               ))}
             </ul>
@@ -674,7 +692,10 @@ function OpCounter({ op, fwd }: { op: OpPlayer; fwd: ForwardSpot[] }) {
       {rate >= 0.3 && fwd.length > 0 ? (
         <p>
           {op.playerName} pushes forward with the Operator early: forward in {early.forward} of {early.rounds} rounds in the first 20 s, most often at{' '}
-          <b>{where}</b>. Clear {fwd[0].name} with utility before 20 s instead of dry-peeking it
+          <b>{where}</b>.{' '}
+          {fwd[0].rounds >= 8
+            ? `Clear ${fwd[0].name} with utility before 20 s instead of dry-peeking it`
+            : `That is only ${plural(fwd[0].rounds, 'round')} at ${fwd[0].name}, so treat it as a lead to check on VOD before you plan around it`}
           {mid && mid.rounds > 0 ? `; after 20 s they are forward in only ${mid.forward} of ${mid.rounds} rounds, usually back at ${mid.top[0]?.name ?? 'site'}.` : '.'}
         </p>
       ) : (

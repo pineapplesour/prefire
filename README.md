@@ -28,10 +28,10 @@ The **round clock** under the map is the main control. Scrub it (or press play) 
 
 Every screen also has:
 
-- **"How Cloud9 can answer"**: an anti-strat hint, answered by the Cloud9 roster of the opponent's circuit (Cloud9 GC for Game Changers opponents, Cloud9 for VCT). For a utility setup it lists Cloud9 players whose own utility can destroy it (Raze's Paint Shells, Tejo's Guided Salvo, Sova's Shock Bolt ...), spot it (drones) or suppress it (KAY/O), counted only in rounds where they cast it in the same part of the map (A, B, C or Mid). Player-only reveals such as Recon Bolt or Haunt are deliberately left out: they show players, not traps. "Destroys" is only offered against utility that can actually be destroyed (trapwires, cameras, alarm bots, turrets, Arc Rose ...); for the rest Prefire says so and offers only ways to see or suppress it. For the Operator it names the forward spot and the timing ("clear C Main with utility before 20 s; after 20 s they are forward in only 5 of 26 rounds").
+- **"How Cloud9 can answer"**: an anti-strat hint, answered by the Cloud9 roster of the opponent's circuit (Cloud9 GC for Game Changers opponents, Cloud9 for VCT). For a utility setup it lists Cloud9 players whose own utility can destroy it (Raze's Paint Shells, Tejo's Guided Salvo, Sova's Shock Bolt ...), spot it (drones) or suppress it (KAY/O), counted only in rounds where they cast it in the same part of the map (A, B, C or Mid). Player-only reveals such as Recon Bolt or Haunt are deliberately left out: they show players, not traps. "Destroys" is only offered against utility that can actually be destroyed (trapwires, cameras, alarm bots, turrets, Arc Rose ...); for the rest Prefire says so and offers only ways to see or suppress it. For the Operator it names the forward spot and the timing ("forward in 11 of 28 rounds in the first 20 s, most often at C Main; after 20 s only 4 of 26"). When the forward spot rests on fewer than 8 rounds it says so and calls it a lead to check on VOD, not a rule.
 - **Evidence box**: maps, rounds, rounds won, events in the sample, and the list of matches behind the numbers.
 - **Self-scout**: pick Cloud9 itself in the team picker to see what opponents can read about you.
-- **Filters**: side, period (latest year of matches or all data), player, utility type (placeables first, then recon, smokes, stall, flashes). Casts from spawn (buy-phase setup) are hidden by default and one click away.
+- **Filters**: side, period (latest year of matches or all data), individual events (a rough patch filter: tap an event to leave it out), player, utility type (placeables first, then recon, smokes, stall, flashes). Casts from spawn (buy-phase setup) are hidden by default and one click away.
 - **Uncertainty**: headline rates carry a 95% Wilson interval, and samples under 20 rounds get a "low sample" badge.
 
 The layout works on a 390 px phone as well as on a desk monitor.
@@ -75,18 +75,19 @@ export STL_DATA_DIR=/path/to/stl-hackathon-2026-grid-starter   # val/, val-abili
 python3.14 pipeline/fetch_assets.py
 python3.14 pipeline/extract.py        # about 5 minutes with 3 workers
 python3.14 pipeline/aggregate.py      # writes web/public/data/
+python3.14 -m unittest discover -s pipeline/tests   # pipeline rule tests
 cd web && npm install && npm test && npm run dev
 ```
 
 ## JetBrains tools
 
-- **Junie (CLI 26.11.4)** ran five tasks from written specs in [`docs/tasks/`](docs/tasks/): the query library and its tests (01), anti-strat/position tests and keyboard support (02), the fix for the latest-year period filter with regression tests (03), the spawn filter plus the 95% interval helpers (04), and the region-level share of a setup with tests (05). Project rules for agents live in [`.junie/guidelines.md`](.junie/guidelines.md). The full Junie transcripts are in [`docs/ai-workflow/`](docs/ai-workflow/).
+- **Junie (CLI 26.11.4)** ran six tasks from written specs in [`docs/tasks/`](docs/tasks/): the query library and its tests (01), anti-strat/position tests and keyboard support (02), the fix for the latest-year period filter with regression tests (03), the spawn filter plus the 95% interval helpers (04), the region-level share of a setup with tests (05), and unit tests for the Python pipeline rules (06). Project rules for agents live in [`.junie/guidelines.md`](.junie/guidelines.md). The full Junie transcripts are in [`docs/ai-workflow/`](docs/ai-workflow/).
 - See [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) for how the work was split between human-written pipeline code, specs and Junie runs, and what was checked after each run.
 
 ## Repository
 
 ```
-pipeline/      extract.py, aggregate.py, catalog.py, fetch_assets.py
+pipeline/      extract.py, aggregate.py, catalog.py, fetch_assets.py, tests/
 web/src/lib/   types, data loading, queries (+ tests), anti-strat and setup helpers
 web/src/ui/    App, MapView (minimap + heat canvas + SVG overlay), Clock, TeamPicker
 docs/          DATA.md (every aggregate table), tasks/ (Junie specs), ai-workflow/
