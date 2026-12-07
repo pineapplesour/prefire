@@ -4,20 +4,20 @@ Categories follow the hackathon brief's priority: placeable utility first, then 
 """
 
 PLACEABLE = {
-    "trapwire", "cyber-cage", "spycam", "alarmbot", "turret", "nanoswarm", "lockdown", "sonic-sensor", "gravnet",
+    "trapwire", "spycam", "alarmbot", "turret", "nanoswarm", "lockdown", "sonic-sensor",
     "barrier-mesh", "razorvine", "shear", "arc-rose", "steel-garden", "trademark", "rendezvous", "barrier-orb",
-    "slow-orb", "interceptor", "crosscut", "chokehold",
+    "interceptor", "crosscut", "chokehold",
 }
 RECON = {
     "recon-bolt", "owl-drone", "haunt", "prowler", "trailblazer", "seekers", "zero-point", "wingman", "stealth-drone",
     "special-delivery", "fakeout", "nightfall", "hunter-s-fury",
 }
 SMOKE = {
-    "dark-cover", "sky-smoke", "nebula", "cloudburst", "toxic-screen", "poison-cloud", "ruse", "cove", "high-tide",
+    "cyber-cage", "dark-cover", "sky-smoke", "nebula", "cloudburst", "toxic-screen", "poison-cloud", "ruse", "cove", "high-tide",
     "waveform", "harmonize", "viper-s-pit", "from-the-shadows",
 }
 STALL = {
-    "snake-bite", "incendiary", "mosh-pit", "fault-line", "aftershock", "blaze", "hot-hands", "paint-shells",
+    "slow-orb", "gravnet", "snake-bite", "incendiary", "mosh-pit", "fault-line", "aftershock", "blaze", "hot-hands", "paint-shells",
     "frag-ment", "gravity-well", "nova-pulse", "rolling-thunder", "storm-surge", "seize", "m-pulse", "guided-salvo",
     "orbital-strike", "annihilation", "bassquake", "thrash", "undercut", "saturate", "displacement", "flow",
 }

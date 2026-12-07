@@ -465,10 +465,10 @@ function UtilityPanel(props: {
           <p className="counter-title">How {us?.name ?? 'Cloud9'} can answer</p>
           <p>
             Expect {top.abilityName} around <b>{top.calloutName}</b> before you walk in.
+            {!DESTROYABLE.has(top.ability) && ' It cannot simply be shot or blown up, so plan to see it and time your entry around it.'}
             {clears.length > 0
               ? ` Utility ${us?.name ?? 'Cloud9'} already casts on the ${region} side on attack here that can deal with it:`
               : ` ${us?.name ?? 'Cloud9'} has no logged utility on the ${region ?? 'same'} side of this map that ${DESTROYABLE.has(top.ability) ? 'destroys, spots or suppresses' : 'spots or suppresses'} it.`}
-            {!DESTROYABLE.has(top.ability) && ' It cannot simply be shot or blown up, so plan to see it and time your entry around it.'}
           </p>
           {clears.length > 0 && (
             <ul>
